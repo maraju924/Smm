@@ -155,7 +155,10 @@ type AdminSection =
   | 'tickets'
   | 'coupons'
   | 'announcements'
+  | 'security'
   | 'settings';
+
+const AdminSystemCenter = React.lazy(() => import('./AdminSystemCenter').then(m => ({ default: m.AdminSystemCenter })));
 
 type AdminApiSubTab = 'providers' | 'importer' | 'router' | 'pricing' | 'console';
 
@@ -1254,6 +1257,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
         },
         { id: 'coupons', label: language === 'bn' ? 'প্রোমো ভাউচার' : 'Promo Vouchers', icon: Gift },
         { id: 'announcements', label: language === 'bn' ? 'নোটিশ বোর্ড' : 'Announcements', icon: Megaphone },
+        { id: 'security', label: language === 'bn' ? 'সিকিউরিটি ও অটোমেশন' : 'Security & Automation', icon: ShieldCheck },
         { id: 'settings', label: language === 'bn' ? 'সিস্টেম ও SEO সেটিংস' : 'System & SEO Settings', icon: Settings }
       ]
     }
@@ -1274,6 +1278,7 @@ export const AdminView: React.FC<AdminViewProps> = ({
       case 'tickets': return language === 'bn' ? 'সাপোর্ট হেল্পডেস্ক' : 'Support Helpdesk';
       case 'coupons': return language === 'bn' ? 'প্রোমো কোড' : 'Promo Codes';
       case 'announcements': return language === 'bn' ? 'নোটিশ বোর্ড' : 'Announcements';
+      case 'security': return language === 'bn' ? 'সিকিউরিটি, 2FA ও অটোমেশন' : 'Security, 2FA & Automation';
       case 'settings': return language === 'bn' ? 'সাইট ও সিস্টেম সেটিংস' : 'Site & System Settings';
     }
   };
@@ -3803,6 +3808,28 @@ export const AdminView: React.FC<AdminViewProps> = ({
                 ))}
               </div>
             </div>
+          )}
+
+          {/* ===================================================================
+              SECTION 12B: SECURITY, 2FA, NOTIFICATIONS & AUTOMATION CENTER
+             =================================================================== */}
+          {activeSection === 'security' && (
+            <React.Suspense
+              fallback={
+                <div className="p-8 text-center text-xs font-semibold opacity-70">
+                  Loading Security & Automation Center...
+                </div>
+              }
+            >
+              <AdminSystemCenter
+                orders={orders}
+                users={users}
+                siteSettings={siteSettings}
+                darkMode={darkMode}
+                language={language}
+                onShowToast={onShowToast}
+              />
+            </React.Suspense>
           )}
 
           {/* ===================================================================

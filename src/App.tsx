@@ -39,10 +39,6 @@ import {
 } from './services/db';
 import { subscribeBlogs } from './services/blogSeoService';
 import { DEFAULT_SITE_SETTINGS, INITIAL_SEO_BLOG_POSTS } from './data/seedServices';
-import { AdminView } from './components/views/AdminView';
-import { BlogView } from './components/views/BlogView';
-import { AuthModal } from './components/modals/AuthModal';
-import { CommandPaletteModal } from './components/modals/CommandPaletteModal';
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
   importer: () => Promise<{ default: T }>
@@ -57,6 +53,11 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
     )
   );
 }
+
+const AdminView = lazyWithRetry(() => import('./components/views/AdminView').then(m => ({ default: m.AdminView })));
+const BlogView = lazyWithRetry(() => import('./components/views/BlogView').then(m => ({ default: m.BlogView })));
+const AuthModal = lazyWithRetry(() => import('./components/modals/AuthModal').then(m => ({ default: m.AuthModal })));
+const CommandPaletteModal = lazyWithRetry(() => import('./components/modals/CommandPaletteModal').then(m => ({ default: m.CommandPaletteModal })));
 
 // Code-split workspace and modal views with automatic retry resilience
 const Navbar = lazyWithRetry(() => import('./components/layout/Navbar').then(m => ({ default: m.Navbar })));
@@ -749,15 +750,17 @@ const MainAppContent: React.FC = () => {
         />
         <Toast toasts={toasts} onDismiss={removeToast} />
         {isAuthOpen && (
-          <AuthModal
-            isOpen={isAuthOpen}
-            initialMode={authInitialMode}
-            onClose={() => setIsAuthOpen(false)}
-            onSuccessToast={(msg) => {
-              addToast(msg, 'success');
-              setCurrentTab('home');
-            }}
-          />
+          <Suspense fallback={null}>
+            <AuthModal
+              isOpen={isAuthOpen}
+              initialMode={authInitialMode}
+              onClose={() => setIsAuthOpen(false)}
+              onSuccessToast={(msg) => {
+                addToast(msg, 'success');
+                setCurrentTab('home');
+              }}
+            />
+          </Suspense>
         )}
         <PublicLandingView
           services={activeServices}
@@ -796,23 +799,27 @@ const MainAppContent: React.FC = () => {
 
       {/* Auth Modal */}
       {isAuthOpen && (
-        <AuthModal 
-          isOpen={isAuthOpen} 
-          initialMode={authInitialMode}
-          onClose={() => setIsAuthOpen(false)}
-          onSuccessToast={(msg) => addToast(msg, 'success')}
-        />
+        <Suspense fallback={null}>
+          <AuthModal 
+            isOpen={isAuthOpen} 
+            initialMode={authInitialMode}
+            onClose={() => setIsAuthOpen(false)}
+            onSuccessToast={(msg) => addToast(msg, 'success')}
+          />
+        </Suspense>
       )}
 
       {/* Global Command Palette (Cmd+K / Search) */}
       {isCommandPaletteOpen && (
-        <CommandPaletteModal
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          services={activeServices}
-          orders={orders}
-          onNavigateTab={handleNavigate}
-        />
+        <Suspense fallback={null}>
+          <CommandPaletteModal
+            isOpen={isCommandPaletteOpen}
+            onClose={() => setIsCommandPaletteOpen(false)}
+            services={activeServices}
+            orders={orders}
+            onNavigateTab={handleNavigate}
+          />
+        </Suspense>
       )}
 
       {/* Desktop Operational Sidebar (lg+) */}

@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global Safety Net
+    // Global Deny-All Safety Net
     match /{document=**} {
       allow read, write: if false;
     }
@@ -12,12 +12,8 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isDirectEmailUser(uid) {
-      return uid is string && uid.size() >= 10 && uid.size() <= 64 && uid.matches('^usr_[a-f0-9]+$');
-    }
-
-    function isOwnerOrEmailUser(uid) {
-      return (isSignedIn() && request.auth.uid == uid) || isDirectEmailUser(uid);
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
     }
 
     function incoming() {
@@ -35,93 +31,117 @@ service cloud.firestore {
       );
     }
 
-    // Admin Markers
+    // Protected fields that non-admin clients may NEVER modify on their own user profile
+    function protectedUserFieldsUnchanged() {
+      return !incoming().diff(existing()).affectedKeys().hasAny([
+        'role',
+        'balance',
+        'totalSpent',
+        'totalDeposited',
+        'tier',
+        'customRates',
+        'passwordHash',
+        'referralVerified',
+        'twoFactorEnabled'
+      ]);
+    }
+
+    // Admin Markers (readable by signed-in users to verify status, writable by admins only)
     match /admins/{adminId} {
       allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
-    // Users Collection
+    // Audit Logs (Admin read-only; writes performed via firebase-admin server SDK)
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Processed Transactions Idempotency Lock (server-only via firebase-admin)
+    match /processed_transactions/{trxId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Encrypted / Private User Security Secrets (e.g., TOTP 2FA secrets — server-only)
+    match /user_secrets/{userId} {
+      allow read, write: if false;
+    }
+
+    // Users Collection (strictly owner or admin; privileged fields protected)
     match /users/{userId} {
-      allow get: if true;
-      allow list: if isSignedIn() || true;
-      allow create: if (
-        (isSignedIn() && request.auth.uid == userId && (incoming().role == 'user' || isAdmin())) ||
-        (isDirectEmailUser(userId) && incoming().uid == userId && incoming().role == 'user')
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && (
+        isAdmin() || (
+          incoming().role == 'user' &&
+          (!('balance' in incoming()) || incoming().balance == 0) &&
+          (!('totalSpent' in incoming()) || incoming().totalSpent == 0) &&
+          !('customRates' in incoming())
+        )
       );
       allow update: if isAdmin() || (
-        isOwnerOrEmailUser(userId) &&
-        !incoming().diff(existing()).affectedKeys().hasAny(['role'])
-      ) || (
-        incoming().diff(existing()).affectedKeys().hasOnly(['referralCount', 'referralEarnings', 'unpaidReferralEarnings', 'updatedAt'])
+        isOwner(userId) && protectedUserFieldsUnchanged()
       );
       allow delete: if isAdmin();
     }
 
-    // Services Catalog
+    // Services Catalog (public read, admin write)
     match /services/{serviceId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Orders Collection
+    // Orders Collection (strictly owner or admin)
     match /orders/{orderId} {
-      allow get: if true;
-      allow list: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow create: if isOwnerOrEmailUser(incoming().userId) && incoming().quantity > 0;
-      allow update: if isAdmin() || (
-        isOwnerOrEmailUser(resource.data.userId) &&
-        incoming().userId == existing().userId &&
-        incoming().charge == existing().charge &&
-        incoming().quantity == existing().quantity &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'startCount', 'remains', 'providerId', 'providerOrderId', 'updatedAt'])
-      );
+      allow get: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isOwner(incoming().userId) &&
+        incoming().quantity is number &&
+        incoming().quantity > 0 &&
+        incoming().link is string &&
+        incoming().link.size() > 0 &&
+        incoming().link.size() <= 2048 &&
+        incoming().status in ['pending', 'processing'];
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Refills
+    // Refills (owner create/read, admin update/delete)
     match /refills/{refillId} {
-      allow get: if true;
-      allow list: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow create: if isOwnerOrEmailUser(incoming().userId);
-      allow update: if isAdmin() || (
-        isOwnerOrEmailUser(resource.data.userId) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'providerRefillId'])
-      );
-      allow delete: if isAdmin();
+      allow get: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isOwner(incoming().userId) && incoming().status == 'pending';
+      allow update, delete: if isAdmin();
     }
 
-    // API Keys Index for /api/v2 Server Authentication
+    // API Keys Index (owner or admin only — server /api/v2 reads via firebase-admin)
     match /api_keys/{apiKey} {
-      allow get: if true;
+      allow get: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
       allow list: if isAdmin();
-      allow create, update: if isOwnerOrEmailUser(incoming().uid);
-      allow delete: if isSignedIn() || isDirectEmailUser(resource.data.uid);
+      allow create, update: if isAdmin() || isOwner(incoming().uid);
+      allow delete: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
     }
 
-    // Payments / Deposits
+    // Payments / Deposits (owner can create pending only; admin or server approves)
     match /payments/{paymentId} {
-      allow get: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow list: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow create: if isOwnerOrEmailUser(incoming().userId) && (
-        incoming().status == 'pending' ||
-        (incoming().status == 'approved' && incoming().verificationMode == 'auto_zinipay')
-      );
-      allow update: if isAdmin() || (
-        isOwnerOrEmailUser(resource.data.userId) &&
-        resource.data.status == 'pending' &&
-        incoming().userId == resource.data.userId &&
-        incoming().amount == resource.data.amount
-      );
+      allow get: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isOwner(incoming().userId) &&
+        incoming().amount is number &&
+        incoming().amount > 0 &&
+        incoming().status == 'pending';
+      allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     // Support Tickets
     match /tickets/{ticketId} {
-      allow get: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow list: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
-      allow create: if isOwnerOrEmailUser(incoming().userId);
-      allow update: if (isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin())) || isDirectEmailUser(resource.data.userId);
+      allow get: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isOwner(incoming().userId);
+      allow update: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
       allow delete: if isAdmin();
     }
 
@@ -131,40 +151,35 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Upstream API Providers (Server Get by ID + Admin Full Control)
+    // Upstream API Providers (contains API keys — strictly Admin only!)
     match /providers/{providerId} {
-      allow get: if true;
-      allow list, write: if isAdmin();
+      allow read, write: if isAdmin();
     }
 
     // Promo Codes / Coupons
     match /coupons/{couponId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
+        isSignedIn() &&
         incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'usedBy'])
       );
     }
 
-    // Global Site Settings
+    // Global Site Settings (public read for non-secret config, admin write)
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // SEO Blog Posts
+    // SEO Blog Posts (public read, admin write, or views counter increment only)
     match /blogs/{blogId} {
       allow read: if true;
-      allow create, update: if isAdmin() || (
-        incoming().title is string &&
-        incoming().slug is string &&
-        incoming().content is string
-      ) || (
-        resource != null &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['views'])
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        incoming().diff(existing()).affectedKeys().hasOnly(['views']) &&
+        incoming().views is number
       );
-      allow delete: if isAdmin();
     }
   }
 }
-

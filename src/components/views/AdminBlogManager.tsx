@@ -2916,7 +2916,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 space-y-2">
                 <div className="flex items-center gap-2">
                   <img
-                    src="/assets/aistudio/file_00000000117c8208a1cede2cdfee706a_42e73997.png"
+                    src="/brand-logo.png"
                     alt="Boostlagbe.com"
                     className="w-6 h-6 rounded-full object-cover"
                   />
