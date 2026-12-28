@@ -1,6 +1,6 @@
 import { SMMService, SMMCoupon, SMMProvider, SiteSettings, SMMBlogPost } from '../types';
 
-export const BRAND_LOGO_URL = '/assets/aistudio/file_00000000117c8208a1cede2cdfee706a_42e73997.png';
+export const BRAND_LOGO_URL = '/brand-logo.png';
 
 /**
  * Researched #1 Google Bangladesh Brand & SMM Keyword Matrix for Boostlagbe.com

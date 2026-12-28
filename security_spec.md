@@ -1,13 +1,16 @@
-# Security Specification for AmarTrend SMM
+# Security Specification for Boostlagbe.com SMM Panel
 
 ## Data Invariants
-1. Users cannot self-assign the `admin` role or modify `role` or increment their own `balance` arbitrarily without admin approval or verified payment.
+1. Users cannot self-assign the `admin` role or modify `role`, `balance`, `totalSpent`, `tier`, or `customRates` arbitrarily without admin approval or verified server-side payment.
 2. Only authenticated users can access, create, or read their own orders, refills, tickets, and payments.
 3. Services and Announcements can be read by any signed-in user or guest, but can only be modified by Admins.
 4. An order cannot be placed with negative quantity, empty link, or mismatching user identity.
 5. Bootstrapped admin: `maraju921@gmail.com` is granted administrative governance over all collections.
 6. Support tickets can only be replied to by the ticket owner or admins.
-7. Payment deposits require transaction verification and can only be set to `approved` by Admins.
+7. Payment deposits require transaction verification, duplicate TrxID idempotency locking, and can only be set to `approved` by Admins or verified server-side gateway callbacks.
+8. Admin API endpoints (`/api/settings`, `/api/provider/clear-logs`, `/api/admin/*`) require a verified Firebase Admin ID token when `FIREBASE_SERVICE_ACCOUNT_JSON` is configured.
+9. Cron endpoints (`/api/cron/*`) require `Authorization: Bearer $CRON_SECRET`.
+10. Upstream provider URLs are validated against SSRF (private IPs, localhost, non-HTTP(S) schemes rejected).
 
 ## The Dirty Dozen Payloads (Target Rejection)
 1. User attempts to register with `role: "admin"` directly in `/users/{userId}`.

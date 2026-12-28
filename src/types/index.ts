@@ -37,6 +37,9 @@ export interface UserProfile {
   dailyCheckInStreak?: number;
   payoutHistory?: AffiliatePayoutRecord[];
   favoriteServices?: string[];
+  tier?: 'standard' | 'silver' | 'gold' | 'platinum' | 'diamond';
+  customRates?: Record<string, number>; // serviceId -> custom BDT rate per 1K
+  twoFactorEnabled?: boolean;
   createdAt: number;
   updatedAt?: number;
 }
@@ -104,7 +107,15 @@ export interface SMMRefill {
   createdAt: number;
 }
 
-export type PaymentGateway = 'ZiniPay' | 'bKash' | 'Nagad' | 'Rocket' | 'Upay' | 'Binance_USDT';
+export type PaymentGateway =
+  | 'ZiniPay'
+  | 'UddoktaPay'
+  | 'SSLCommerz'
+  | 'bKash'
+  | 'Nagad'
+  | 'Rocket'
+  | 'Upay'
+  | 'Binance_USDT';
 
 export interface SMMPayment {
   id: string;
@@ -279,7 +290,36 @@ export interface SiteSettings {
   blogAutopilotTotalPublished?: number;
   blogAutopilotTopicQueue?: string[];
   blogAutopilotLogs?: SMMBlogAutopilotLog[];
+  // Backup Payment Gateways
+  uddoktapayEnabled?: boolean;
+  uddoktapayBaseUrl?: string;
+  sslcommerzEnabled?: boolean;
+  sslcommerzIsLive?: boolean;
+  // Notifications (Telegram Bot & Transactional Email)
+  telegramNotifyEnabled?: boolean;
+  telegramNotifyDeposits?: boolean;
+  telegramNotifyOrders?: boolean;
+  telegramNotifyTickets?: boolean;
+  telegramNotifyLowBalance?: boolean;
+  emailNotifyEnabled?: boolean;
+  // Automation & Security
+  autoRefundEnabled?: boolean;
+  stuckOrderPendingMinutes?: number;
+  stuckOrderProcessingMinutes?: number;
   updatedAt: number;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: number;
+  actorUid: string;
+  actorEmail: string;
+  action: string;
+  targetCollection?: string;
+  targetId?: string;
+  summary: string;
+  ip?: string;
+  metadata?: Record<string, any>;
 }
 
 export interface SMMBlogFaqItem {

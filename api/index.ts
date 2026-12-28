@@ -10,6 +10,23 @@ import {
   setDoc,
   setLogLevel
 } from 'firebase/firestore';
+import {
+  securityHeadersMiddleware,
+  createRateLimiter,
+  validateUpstreamUrl,
+  verifyWebhookSignature,
+  normalizeTransactionId,
+} from './lib/security';
+import {
+  requireAdminAuth,
+  claimTransactionIdLock,
+  writeAuditLog,
+  isFirebaseAdminConfigured,
+  getFirebaseAdmin,
+} from './lib/firebaseAdmin';
+import { notifyAdminDeposit } from './lib/notifications';
+import { createSystemRouter } from './lib/systemRoutes';
+import { injectBlogMetaIntoHtml } from './lib/seoMeta';
 
 try {
   setLogLevel('silent');
@@ -255,8 +272,16 @@ async function resolveUserByApiKey(apiKey: string, fallbackUid?: string): Promis
 
 export const app = express();
 
+app.use(securityHeadersMiddleware);
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+const apiRateLimiter = createRateLimiter({
+  maxRequests: Number(process.env.RATE_LIMIT_MAX_PER_MIN) || 120,
+  windowMs: 60 * 1000,
+  keyPrefix: 'api',
+});
+app.use('/api/', apiRateLimiter);
 
 // ============================================================================
 // 1. SERVER HEALTH & REAL-TIME TELEMETRY (/api/server-status)
@@ -271,6 +296,7 @@ app.get('/api/server-status', (_req: Request, res: Response) => {
     memoryMB: Math.round((mem.rss / 1024 / 1024) * 10) / 10,
     databaseId: DEFAULT_FIREBASE_CONFIG.firestoreDatabaseId,
     apiV2Active: true,
+    firebaseAdminConfigured: isFirebaseAdminConfigured(),
     totalApiCalls: totalApiCallsCounter
   });
 });
@@ -291,8 +317,17 @@ app.get('/api/provider/logs', (_req: Request, res: Response) => {
   });
 });
 
-app.post('/api/provider/clear-logs', (_req: Request, res: Response) => {
+app.post('/api/provider/clear-logs', requireAdminAuth, async (req: Request, res: Response) => {
   apiTrafficLogs.length = 0;
+  await writeAuditLog(
+    {
+      actorUid: (req as any).actor?.uid || 'admin',
+      actorEmail: (req as any).actor?.email || 'admin',
+      action: 'provider_logs_cleared',
+      summary: 'Cleared server provider API traffic logs',
+    },
+    req
+  );
   res.json({ status: 'success' });
 });
 
@@ -310,9 +345,20 @@ app.get('/api/settings', async (_req: Request, res: Response) => {
   res.json({ status: 'success', settings: serverSettingsCache });
 });
 
-app.post('/api/settings', (req: Request, res: Response) => {
+app.post('/api/settings', requireAdminAuth, async (req: Request, res: Response) => {
   if (req.body && typeof req.body === 'object') {
     serverSettingsCache = { ...serverSettingsCache, ...req.body, updatedAt: Date.now() };
+    await writeAuditLog(
+      {
+        actorUid: (req as any).actor?.uid || 'admin',
+        actorEmail: (req as any).actor?.email || 'admin',
+        action: 'settings_updated',
+        targetCollection: 'settings',
+        targetId: 'global',
+        summary: `Updated server settings keys: ${Object.keys(req.body).slice(0, 8).join(', ')}`,
+      },
+      req
+    );
   }
   res.json({ status: 'success', settings: serverSettingsCache });
 });
@@ -387,7 +433,13 @@ app.post('/api/provider/ping', async (req: Request, res: Response) => {
     return;
   }
 
-  cacheProviderCredentials(providerId, apiUrl, apiKey, providerName);
+  const ssrfCheck = validateUpstreamUrl(String(apiUrl));
+  if (!ssrfCheck.valid) {
+    res.status(400).json({ error: ssrfCheck.error || 'Invalid provider URL' });
+    return;
+  }
+
+  cacheProviderCredentials(providerId, ssrfCheck.normalizedUrl!, apiKey, providerName);
 
   try {
     const bodyParams = new URLSearchParams({
@@ -395,11 +447,11 @@ app.post('/api/provider/ping', async (req: Request, res: Response) => {
       action: 'balance'
     });
 
-    const response = await fetch(apiUrl, {
+    const response = await fetch(ssrfCheck.normalizedUrl!, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'AmarTrend-SMM-Enterprise/3.0'
+        'User-Agent': 'Boostlagbe-SMM-Enterprise/2.0'
       },
       body: bodyParams.toString(),
       signal: AbortSignal.timeout(12000)
@@ -1947,6 +1999,11 @@ app.post('/api/zinipay/create', async (req: Request, res: Response) => {
 app.post('/api/zinipay/sandbox-complete', async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
+    const cfg = await resolveZiniPaySettings();
+    if (cfg.mode === 'live' && process.env.NODE_ENV === 'production') {
+      res.status(403).json({ error: 'Sandbox completion is disabled in live production mode.' });
+      return;
+    }
     const {
       invoiceId,
       paymentMethod = 'bKash',
@@ -2297,24 +2354,50 @@ app.post('/api/zinipay/trx-verify', async (req: Request, res: Response) => {
 app.post('/api/zinipay/webhook', async (req: Request, res: Response) => {
   const startTime = Date.now();
   try {
+    const webhookSecret = process.env.ZINIPAY_WEBHOOK_SECRET?.trim() || '';
+    if (webhookSecret) {
+      const providedSig = String(
+        req.headers['x-zinipay-signature'] || req.headers['x-webhook-signature'] || ''
+      ).trim();
+      const rawPayload = JSON.stringify(req.body || {});
+      if (!verifyWebhookSignature(rawPayload, providedSig, webhookSecret)) {
+        res.status(401).json({ error: 'Invalid webhook signature' });
+        return;
+      }
+    }
+
     const body = req.body || {};
     const invoiceId = String(body.invoice_id || body.invoiceId || '').trim();
-    const trxId = String(
-      body.transactionId || body.transaction_id || body.trxId || body.reference || ''
-    )
-      .trim()
-      .toUpperCase();
+    const trxId = normalizeTransactionId(
+      String(body.transactionId || body.transaction_id || body.trxId || body.reference || '')
+    );
     const amount = Number(body.amount || 0);
     const sender = String(body.senderNumber || body.sender_number || body.sender || '');
     const provider = String(body.provider || body.payment_method || 'ZiniPay');
     const status = String(body.status || 'COMPLETED').toUpperCase();
 
     if (trxId && amount > 0) {
+      const lock = await claimTransactionIdLock(trxId, {
+        amount,
+        source: `zinipay_webhook:${provider}`,
+        paymentId: invoiceId || undefined,
+      });
+      if (!lock.acquired) {
+        res.status(200).json({ status: 'duplicate_ignored', verified: true, transactionId: trxId });
+        return;
+      }
       webhookVerifiedTrx.set(trxId, {
         amount,
         senderNumber: sender,
         provider,
         timestamp: Date.now()
+      });
+      void notifyAdminDeposit({
+        userEmail: String(body.cus_email || sender || 'ZiniPay Webhook'),
+        gateway: provider,
+        amount,
+        transactionId: trxId,
+        status,
       });
     }
 
@@ -5079,6 +5162,56 @@ app.get('/api/rss.xml', handleRssXml);
 app.get('/robots.txt', handleRobotsTxt);
 app.get('/api/robots.txt', handleRobotsTxt);
 
+// ============================================================================
+// BLOG SSR META ROUTE (for Facebook / WhatsApp / Google previews)
+// ============================================================================
+app.get('/blog/:slug', async (req: Request, res: Response, next) => {
+  if (!process.env.VERCEL) {
+    next();
+    return;
+  }
+  const slug = String(req.params.slug || '').trim();
+  const origin = resolveLiveRequestOrigin(req);
+  const blogMeta = await getServerBlogMetaBySlug(slug);
+  try {
+    const htmlRes = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(5000) });
+    if (htmlRes.ok) {
+      let html = await htmlRes.text();
+      if (blogMeta) {
+        html = injectBlogMetaIntoHtml(html, origin, {
+          ...blogMeta,
+          imageUrl: blogMeta.coverImage,
+        });
+      }
+      res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8').send(html);
+      return;
+    }
+  } catch {
+    // fallback redirect preserves SPA routing
+  }
+  res.redirect(302, `/?tab=blog&slug=${encodeURIComponent(slug)}`);
+});
+
+// Mount Modular System, Security, 2FA, Notifications, Multi-Gateway & Cron Routes
+app.use(
+  createSystemRouter({
+    fallbackDb: { db: serverDb, doc, getDoc },
+    getServerTelemetry: () => {
+      const mem = process.memoryUsage();
+      return {
+        status: 'online',
+        uptimeSeconds: Math.floor((Date.now() - SERVER_START_TIME) / 1000),
+        nodeVersion: process.version,
+        memoryMB: Math.round((mem.rss / 1024 / 1024) * 10) / 10,
+        totalApiCalls: totalApiCallsCounter,
+        trafficLogCount: apiTrafficLogs.length,
+        sandboxInvoicesCount: sandboxInvoices.size,
+      };
+    },
+  })
+);
+
 export default app;
+
 
 
