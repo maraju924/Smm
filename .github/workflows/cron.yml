@@ -1,0 +1,39 @@
+name: Scheduled Automation (Orders & Watchdog)
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+jobs:
+  run-crons:
+    name: Trigger Boostlagbe Cron Endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync active orders & auto-refund
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://smm.khatirajbd.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret not set; skipping scheduled sync."
+            exit 0
+          fi
+          curl -fsS -X POST "${SITE_URL}/api/cron/sync-orders" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            --max-time 60
+
+      - name: Run stuck order watchdog & low balance alerts
+        if: ${{ github.event.schedule == '*/30 * * * *' || github.event_name == 'workflow_dispatch' }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://smm.khatirajbd.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET repository secret not set; skipping watchdog."
+            exit 0
+          fi
+          curl -fsS -X POST "${SITE_URL}/api/cron/watchdog" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            --max-time 60
