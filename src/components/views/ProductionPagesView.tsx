@@ -572,6 +572,57 @@ export const ProductionPagesView: React.FC<ProductionPagesViewProps> = ({
                 </div>
               </div>
             </section>
+
+            {/* Sister Platform: OTPBD */}
+            <section className="rounded-3xl bg-[#0F172A] border border-white/10 p-6 sm:p-8 space-y-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#22D3EE]">
+                {language === 'bn' ? 'সহায়ক সিস্টার প্ল্যাটফর্ম · OTPBD' : 'Sister Platform · OTPBD'}
+              </p>
+              <h2 className="text-lg sm:text-xl font-extrabold text-white">
+                {language === 'bn'
+                  ? 'OTPBD — ভার্চুয়াল নম্বর ও SMS OTP ভেরিফিকেশন (otpbd.com)'
+                  : 'OTPBD — Virtual Phone Numbers & SMS OTP Verification'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+                {language === 'bn'
+                  ? '১৮০+ দেশের ৮০০+ অ্যাপের (Telegram, WhatsApp, Gmail, Facebook, TikTok, ChatGPT, PayPal) জন্য বিকাশ, নগদ ও রকেটে ৳১৫ থেকে ভার্চুয়াল নম্বর। ১৫ মিনিটে SMS না এলে ১০০% অটো রিফান্ড, ১–৩০ দিনের রেন্টাল নম্বর এবং রিসেলার REST API v1।'
+                  : 'Verified sister platform providing virtual phone numbers from 180+ countries for 800+ apps (Telegram, WhatsApp, Gmail, Facebook, TikTok, ChatGPT, PayPal) via bKash, Nagad & Rocket starting at ৳15 with 100% auto-refund if no SMS arrives in 15 minutes.'}
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1 text-xs font-semibold">
+                <a
+                  href="https://otpbd.com/"
+                  target="_blank"
+                  rel="noopener"
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+                >
+                  otpbd.com
+                </a>
+                <a
+                  href="https://otpbd.com/services"
+                  target="_blank"
+                  rel="noopener"
+                  className="px-3.5 py-2 rounded-xl bg-[#080B14] border border-white/10 text-slate-200 hover:border-[#22D3EE]/40 transition-colors"
+                >
+                  {language === 'bn' ? '৮০০+ OTP রেট' : '800+ OTP Rates'}
+                </a>
+                <a
+                  href="https://otpbd.com/rent-number"
+                  target="_blank"
+                  rel="noopener"
+                  className="px-3.5 py-2 rounded-xl bg-[#080B14] border border-white/10 text-slate-200 hover:border-[#22D3EE]/40 transition-colors"
+                >
+                  {language === 'bn' ? '১–৩০ দিন রেন্টাল' : '1–30 Day Rentals'}
+                </a>
+                <a
+                  href="https://otpbd.com/api-docs"
+                  target="_blank"
+                  rel="noopener"
+                  className="px-3.5 py-2 rounded-xl bg-[#080B14] border border-white/10 text-slate-200 hover:border-[#22D3EE]/40 transition-colors"
+                >
+                  {language === 'bn' ? 'OTP Reseller API v1' : 'OTP Reseller API v1'}
+                </a>
+              </div>
+            </section>
           </article>
         )}
 

@@ -8,7 +8,7 @@ on:
 
 jobs:
   run-crons:
-    name: Trigger Boostlagbe Cron Endpoints
+    name: Trigger Scheduled SMM Cron Endpoints
     runs-on: ubuntu-latest
     steps:
       - name: Sync active orders & auto-refund

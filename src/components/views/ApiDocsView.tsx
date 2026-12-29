@@ -1320,6 +1320,30 @@ class Program {
           </div>
         </div>
       )}
+
+      {/* Companion Developer API: OTPBD SMS API v1 */}
+      <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 max-w-2xl">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+            Sister Developer API · OTPBD
+          </p>
+          <h3 className="text-sm font-bold text-white">
+            OTPBD Virtual Number &amp; SMS OTP REST API v1 (otpbd.com)
+          </h3>
+          <p className="text-xs text-slate-400 leading-relaxed">
+            SMM API v2-এর পাশাপাশি রিসেলার প্যানেল বা Telegram বটের জন্য ১৮০+ দেশের ভার্চুয়াল নম্বর ও ইনস্ট্যান্ট SMS OTP ইন্টিগ্রেশন (120 req/min, লাইভ BDT ট্যারিফ ও ওয়েবহুক)।
+          </p>
+        </div>
+        <a
+          href="https://otpbd.com/api-docs"
+          target="_blank"
+          rel="noopener"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-bold shrink-0"
+        >
+          <span>OTPBD API v1 Docs</span>
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </a>
+      </div>
     </div>
   );
 };

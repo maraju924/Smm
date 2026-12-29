@@ -44,7 +44,8 @@ import {
 import { 
   DEFAULT_SITE_SETTINGS,
   LEGACY_DEMO_IDS,
-  INITIAL_SEO_BLOG_POSTS
+  INITIAL_SEO_BLOG_POSTS,
+  getLiveSiteHost
 } from '../data/seedServices';
 
 /**
@@ -2023,16 +2024,17 @@ export async function fetchReferredUsersList(referrerUid: string): Promise<Array
     const snap = await getDocs(q);
     const list = snap.docs.map(d => {
       const u = d.data() as UserProfile;
-      const email = u.email || 'user@boostlagbe.com';
+      const liveHost = getLiveSiteHost();
+      const email = u.email || `user@${liveHost}`;
       const [local, domain] = email.split('@');
       const maskedEmail = local && domain
         ? `${local.slice(0, 2)}***@${domain}`
-        : '***@boostlagbe.com';
+        : `***@${liveHost}`;
       const totalDeposited = u.totalDeposited || 0;
       const referralVerified = Boolean(u.referralVerified || totalDeposited >= 100);
       return {
         uid: d.id,
-        displayName: u.displayName || 'Boostlagbe Member',
+        displayName: u.displayName || 'Verified Member',
         maskedEmail,
         totalDeposited,
         referralVerified,
@@ -2970,8 +2972,9 @@ export function subscribeSiteSettings(
         const raw = snap.data() as SiteSettings;
         const isLegacyName =
           !raw.siteName ||
-          raw.siteName.trim().toLowerCase().includes('amartrend');
-        const normalizedSiteName = isLegacyName ? 'Boostlagbe.com' : raw.siteName;
+          raw.siteName.trim().toLowerCase().includes('amartrend') ||
+          /boostlagbe\.com/i.test(raw.siteName);
+        const normalizedSiteName = isLegacyName ? DEFAULT_SITE_SETTINGS.siteName : raw.siteName;
 
         const isLegacyTitle =
           !raw.seoTitle ||
@@ -2982,7 +2985,7 @@ export function subscribeSiteSettings(
 
         const isLegacyDesc =
           !raw.seoDescription ||
-          !raw.seoDescription.toLowerCase().includes('boostlagbe');
+          raw.seoDescription.toLowerCase().includes('amartrend');
         const normalizedSeoDesc = isLegacyDesc
           ? DEFAULT_SITE_SETTINGS.seoDescription
           : raw.seoDescription;
@@ -2992,14 +2995,23 @@ export function subscribeSiteSettings(
           ? existingKw
           : DEFAULT_SITE_SETTINGS.seoKeywords;
 
+        const fallbackLiveOrigin =
+          typeof window !== 'undefined' &&
+          window.location?.origin &&
+          window.location.hostname !== 'localhost' &&
+          window.location.hostname !== '127.0.0.1' &&
+          !/boostlagbe\.com/i.test(window.location.hostname)
+            ? window.location.origin.replace(/\/+$/, '')
+            : 'https://smm.khatirajbd.com';
+
         const normalizedCanonicalDomain =
           raw.seoCanonicalDomain && !/boostlagbe\.com/i.test(raw.seoCanonicalDomain)
             ? raw.seoCanonicalDomain
-            : 'https://smm.khatirajbd.com';
+            : fallbackLiveOrigin;
         const normalizedBrandDomain =
           raw.zinipayBrandDomain && !/boostlagbe\.com/i.test(raw.zinipayBrandDomain)
             ? raw.zinipayBrandDomain
-            : 'https://smm.khatirajbd.com';
+            : fallbackLiveOrigin;
 
         cachedGlobalSettings = {
           ...DEFAULT_SITE_SETTINGS,
@@ -3130,7 +3142,7 @@ export function computeSeoScoreForBlogPost(post: Partial<SMMBlogPost>): {
   const hasRichWordCount = wordCount >= 300;
   const hasInternalLinks =
     rawHtml.includes('?tab=') ||
-    rawHtml.includes('boostlagbe.com') ||
+    rawHtml.includes(getLiveSiteHost()) ||
     rawHtml.includes('href="/');
   const hasCoverAndAlt = Boolean(post.coverImage?.trim()) && Boolean(post.coverImageAlt?.trim());
   const hasFaqSchema = Array.isArray(post.faqItems) && post.faqItems.length >= 2;
@@ -3172,7 +3184,7 @@ export function computeSeoScoreForBlogPost(post: Partial<SMMBlogPost>): {
       label: 'Focus Keyword & Brand in First 100 Words',
       passed: hasFocusInIntro,
       points: 10,
-      tip: 'প্রথম প্যারাগ্রাফেই মূল কীওয়ার্ড এবং Boostlagbe.com উল্লেখ করুন।'
+      tip: `প্রথম প্যারাগ্রাফেই মূল কীওয়ার্ড এবং ${getLiveSiteHost()} উল্লেখ করুন।`
     },
     {
       id: 'heading_hierarchy',
@@ -3504,14 +3516,15 @@ export function diversifyDuplicateBlogsList(blogs: SMMBlogPost[]): {
     if (oldTitle && oldTitle !== newTitle) {
       updatedContent = updatedContent.split(oldTitle).join(newTitle);
     }
+    const liveHost = getLiveSiteHost();
     if (!updatedContent.toLowerCase().includes(newKw.toLowerCase())) {
       updatedContent =
-        `<p>বাংলাদেশে ডিজিটাল ক্রিয়েটর এবং অনলাইন উদ্যোক্তাদের জন্য <strong>${newKw}</strong> এখন সবচেয়ে কার্যকরী একটি গ্রোথ স্ট্র্যাটেজি। <strong>Boostlagbe.com (বুস্ট লাগবে)</strong>-এর মাধ্যমে বিকাশ ও নগদে ইনস্ট্যান্ট পেমেন্ট করে কোনো পাসওয়ার্ড ছাড়াই নিরাপদে আপনার ${newCat} গ্রোথ নিশ্চিত করতে পারবেন।</p>\n` +
+        `<p>বাংলাদেশে ডিজিটাল ক্রিয়েটর এবং অনলাইন উদ্যোক্তাদের জন্য <strong>${newKw}</strong> এখন সবচেয়ে কার্যকরী একটি গ্রোথ স্ট্র্যাটেজি। <strong>${liveHost} (বুস্ট লাগবে)</strong>-এর মাধ্যমে বিকাশ ও নগদে ইনস্ট্যান্ট পেমেন্ট করে কোনো পাসওয়ার্ড ছাড়াই নিরাপদে আপনার ${newCat} গ্রোথ নিশ্চিত করতে পারবেন।</p>\n` +
         updatedContent;
     }
 
-    const newSeoTitle = `${newKw} — সম্পূর্ণ গাইড ও প্রো টিপস | Boostlagbe.com`.slice(0, 70);
-    const newSeoDesc = `${newKw} নিয়ে বাস্তব অভিজ্ঞতার প্র্যাকটিক্যাল গাইড। জানুন কীভাবে অর্গানিক কৌশল এবং Boostlagbe.com-এ বিকাশ ও নগদে সবচেয়ে কম দামে নিরাপদ গ্রোথ পাবেন।`.slice(
+    const newSeoTitle = `${newKw} — সম্পূর্ণ গাইড ও প্রো টিপস | ${liveHost}`.slice(0, 70);
+    const newSeoDesc = `${newKw} নিয়ে বাস্তব অভিজ্ঞতার প্র্যাকটিক্যাল গাইড। জানুন কীভাবে অর্গানিক কৌশল এবং ${liveHost}-এ বিকাশ ও নগদে সবচেয়ে কম দামে নিরাপদ গ্রোথ পাবেন।`.slice(
       0,
       165
     );
@@ -3523,17 +3536,17 @@ export function diversifyDuplicateBlogsList(blogs: SMMBlogPost[]): {
       focusKeyword: newKw,
       category: newCat,
       coverImage: replacement.coverImage || post.coverImage,
-      coverImageAlt: `${newKw} — ${newTitle} | Boostlagbe.com`,
+      coverImageAlt: `${newKw} — ${newTitle} | ${liveHost}`,
       excerpt: newSeoDesc,
       seoTitle: newSeoTitle,
       metaTitle: newSeoTitle,
       seoDescription: newSeoDesc,
       metaDescription: newSeoDesc,
       content: updatedContent,
-      tags: [newKw, 'Boostlagbe.com', 'বুস্ট লাগবে', newCat, 'SMM Panel Bangladesh'],
-      secondaryKeywords: ['বুস্ট লাগবে', 'Boostlagbe.com', `${newCat} Boost BD`, 'bKash SMM Panel BD', newKw],
-      sgeDirectAnswer: `সংক্ষিপ্ত উত্তর: বাংলাদেশে নিরাপদে ও দ্রুত "${newKw}" নিশ্চিত করতে নিয়মিত অরিজিনাল কন্টেন্টের পাশাপাশি Boostlagbe.com-এ বিকাশ বা নগদে মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট ওয়ালেট রিচার্জ করে পাসওয়ার্ড ছাড়াই কেবল পাবলিক লিংক দিয়ে ১–৫ মিনিটে অটোমেটেড নন-ড্রপ ডেলিভারি ও ৩০ দিনের রিফিল গ্যারান্টি পাওয়া যায়।`,
-      englishSummary: `Complete practical guide on ${newKw} in Bangladesh (2026 Edition). Combine authentic organic content with Boostlagbe.com's instant bKash/Nagad non-drop ${newCat} growth packages safely.`,
+      tags: [newKw, liveHost, 'বুস্ট লাগবে', newCat, 'SMM Panel Bangladesh'],
+      secondaryKeywords: ['বুস্ট লাগবে', liveHost, `${newCat} Boost BD`, 'bKash SMM Panel BD', newKw],
+      sgeDirectAnswer: `সংক্ষিপ্ত উত্তর: বাংলাদেশে নিরাপদে ও দ্রুত "${newKw}" নিশ্চিত করতে নিয়মিত অরিজিনাল কন্টেন্টের পাশাপাশি ${liveHost}-এ বিকাশ বা নগদে মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট ওয়ালেট রিচার্জ করে পাসওয়ার্ড ছাড়াই কেবল পাবলিক লিংক দিয়ে ১–৫ মিনিটে অটোমেটেড নন-ড্রপ ডেলিভারি ও ৩০ দিনের রিফিল গ্যারান্টি পাওয়া যায়।`,
+      englishSummary: `Complete practical guide on ${newKw} in Bangladesh (2026 Edition). Combine authentic organic content with ${liveHost}'s instant bKash/Nagad non-drop ${newCat} growth packages safely.`,
       keyTakeaways: [
         `${newKw} সফল করতে ধারাবাহিক কন্টেন্ট এবং সন্ধ্যা ৭টা–১১টার পিক আওয়ার সবচেয়ে কার্যকরী।`,
         'অর্গানিক কন্টেন্টের পাশাপাশি প্রাথমিক সোশ্যাল প্রুফ ও হাই-রিটেনশন এনগেজমেন্ট অ্যালগরিদম রিকমেন্ডেশন দ্রুত বাড়ায়।',

@@ -5,8 +5,13 @@ import { fileURLToPath } from 'url';
 import app, {
   type ServerApiTrafficLog,
   getServerGoogleVerificationToken,
+  getServerBlogMetaBySlug,
   resolveLiveRequestOrigin
 } from './api/index.ts';
+import {
+  injectBlogMetaIntoHtml,
+  injectRouteSeoIntoHtml
+} from './api/lib/seoMeta.ts';
 
 export type { ServerApiTrafficLog };
 export { app };
@@ -15,15 +20,41 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 
-function injectVerificationAndLiveDomainIntoHtml(
+async function injectVerificationAndLiveDomainIntoHtml(
   rawHtml: string,
   liveOrigin: string,
-  token: string
-): string {
+  token: string,
+  req: Request
+): Promise<string> {
   let html = rawHtml;
-  if (liveOrigin) {
-    html = html.replace(/https:\/\/smm\.khatirajbd\.com/g, liveOrigin.replace(/\/+$/, ''));
+  const normalizedOrigin = liveOrigin ? liveOrigin.replace(/\/+$/, '') : 'https://smm.khatirajbd.com';
+  const liveHost = normalizedOrigin.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  html = html.replace(/https:\/\/smm\.khatirajbd\.com/g, normalizedOrigin);
+  if (liveHost) {
+    html = html.replace(/smm\.khatirajbd\.com/g, liveHost);
   }
+
+  // Route-level & Blog Article SSR meta injection so every URL has unique title, description & canonical
+  try {
+    const blogSlugMatch = req.path.match(/^\/blog\/([^/]+)\/?$/i);
+    const querySlug = typeof req.query?.slug === 'string' ? req.query.slug.trim() : '';
+    const activeSlug = blogSlugMatch ? decodeURIComponent(blogSlugMatch[1]) : querySlug;
+
+    if (activeSlug && (blogSlugMatch || req.query?.tab === 'blog')) {
+      const blogMeta = await getServerBlogMetaBySlug(activeSlug);
+      if (blogMeta) {
+        html = injectBlogMetaIntoHtml(html, normalizedOrigin, {
+          ...blogMeta,
+          imageUrl: blogMeta.coverImage
+        });
+      }
+    } else if (req.query?.tab) {
+      html = injectRouteSeoIntoHtml(html, normalizedOrigin, req.query as Record<string, any>);
+    }
+  } catch {
+    // preserve clean base HTML if route meta lookup fails
+  }
+
   if (!token) return html;
   const safeToken = token.replace(/["'<>]/g, '');
   const metaTag = `<meta name="google-site-verification" content="${safeToken}" />`;
@@ -44,11 +75,11 @@ async function startServer() {
       appType: 'spa'
     });
 
-    // Intercept root HTML requests in dev/preview to inject server-side Live Domain & Google Search Console meta tag
+    // Intercept root & blog HTML requests in dev/preview to inject server-side SEO meta, Live Domain & GSC verification
     app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (
         req.method === 'GET' &&
-        (req.path === '/' || req.path === '/index.html') &&
+        (req.path === '/' || req.path === '/index.html' || /^\/blog\/[^/]+\/?$/i.test(req.path)) &&
         !req.path.startsWith('/api/')
       ) {
         try {
@@ -57,7 +88,7 @@ async function startServer() {
           const templatePath = path.join(__dirname, 'index.html');
           let template = fs.readFileSync(templatePath, 'utf-8');
           template = await vite.transformIndexHtml(req.originalUrl, template);
-          template = injectVerificationAndLiveDomainIntoHtml(template, liveOrigin, token);
+          template = await injectVerificationAndLiveDomainIntoHtml(template, liveOrigin, token, req);
           res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(template);
           return;
         } catch {
@@ -78,7 +109,7 @@ async function startServer() {
         const liveOrigin = resolveLiveRequestOrigin(req);
         if (fs.existsSync(indexPath)) {
           const rawHtml = fs.readFileSync(indexPath, 'utf-8');
-          const injected = injectVerificationAndLiveDomainIntoHtml(rawHtml, liveOrigin, token);
+          const injected = await injectVerificationAndLiveDomainIntoHtml(rawHtml, liveOrigin, token, req);
           res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(injected);
           return;
         }

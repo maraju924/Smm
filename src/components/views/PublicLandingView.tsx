@@ -1,13 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { SMMService, Announcement, SiteSettings } from '../../types';
-import { BRAND_LOGO_URL } from '../../data/seedServices';
+import { BRAND_LOGO_URL, getLiveSiteOrigin } from '../../data/seedServices';
 import {
   PROGRAMMATIC_SEO_LANDING_PAGES,
   DIVISIONAL_LOCAL_SEO_HUBS,
 } from '../../services/blogSeoService';
+import { OTPBD_PARTNER_LINKS, PARTNER_OTPBD_URL } from '../../utils/creatorTools';
 import {
   Search,
   Check,
+  ExternalLink,
   ChevronDown,
   Copy,
   Calculator,
@@ -283,8 +285,11 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const liveOrigin = getLiveSiteOrigin(siteSettings);
+  const apiEndpointUrl = `${liveOrigin}/api/v2`;
+
   const apiSnippets: Record<'curl' | 'php' | 'node', string> = {
-    curl: `curl -X POST https://smm.khatirajbd.com/api/v2 \\
+    curl: `curl -X POST ${apiEndpointUrl} \\
   -d "key=YOUR_LIVE_API_KEY" \\
   -d "action=add" \\
   -d "service=${selectedCalcService?.id || '101'}" \\
@@ -298,12 +303,12 @@ $post = [
   'link'     => 'https://facebook.com/yourpage/posts/123',
   'quantity' => ${calcQuantity || 1000}
 ];
-$ch = curl_init('https://smm.khatirajbd.com/api/v2');
+$ch = curl_init('${apiEndpointUrl}');
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, $post);
 $response = json_decode(curl_exec($ch));
 curl_close($ch);`,
-    node: `const response = await fetch('https://smm.khatirajbd.com/api/v2', {
+    node: `const response = await fetch('${apiEndpointUrl}', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -535,6 +540,13 @@ const result = await response.json();`,
               className={`${mutedText} hover:text-indigo-600 transition-colors cursor-pointer`}
             >
               {lang === 'bn' ? 'ব্লগ ও গাইড' : 'Blog Guides'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('tools')}
+              className={`${mutedText} hover:text-indigo-600 transition-colors cursor-pointer`}
+            >
+              {lang === 'bn' ? 'ফ্রি টুলস' : 'Free Tools'}
             </button>
           </nav>
 
@@ -1492,7 +1504,7 @@ const result = await response.json();`,
                 <div className={`rounded-xl p-4 space-y-2.5 text-xs ${subtleSurface}`}>
                   <div className="flex justify-between">
                     <span className={mutedText}>Endpoint URL</span>
-                    <span className="font-mono font-bold">https://smm.khatirajbd.com/api/v2</span>
+                    <span className="font-mono font-bold">{apiEndpointUrl}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className={mutedText}>HTTP Method & Format</span>
@@ -1658,6 +1670,105 @@ const result = await response.json();`,
             </div>
           </div>
         </section>
+
+        {/* Partner Ecosystem: OTPBD (verified from https://otpbd.com/) */}
+        <section
+          id="partner-otpbd"
+          className={`py-14 sm:py-16 border-t ${isDark ? 'bg-[#090D16] border-slate-800/80 text-slate-100' : 'bg-slate-50/70 border-slate-200 text-slate-900'}`}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                  {lang === 'bn' ? 'আমাদের সহায়ক প্ল্যাটফর্ম · OTPBD' : 'Sister Platform · OTPBD'}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                  {lang === 'bn'
+                    ? 'ভার্চুয়াল নম্বর ও ইনস্ট্যান্ট OTP ভেরিফিকেশন — otpbd.com'
+                    : 'Virtual Numbers & Instant SMS OTP Verification — otpbd.com'}
+                </h2>
+                <p className={`text-sm sm:text-base leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                  {lang === 'bn'
+                    ? 'বিকাশ, নগদ ও রকেটে ১৮০+ দেশের ৮০০+ অ্যাপের (Telegram, WhatsApp, Gmail, Facebook, TikTok, ChatGPT) ভার্চুয়াল নম্বর ৳১৫ থেকে শুরু। ১৫ মিনিটে SMS না এলে ১০০% অটো রিফান্ড।'
+                    : 'Buy virtual phone numbers from 180+ countries for 800+ apps (Telegram, WhatsApp, Gmail, Facebook, TikTok, ChatGPT) via bKash, Nagad & Rocket starting from ৳15 with 100% auto-refund if no SMS arrives in 15 minutes.'}
+                </p>
+              </div>
+              <a
+                href={PARTNER_OTPBD_URL}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shrink-0"
+              >
+                {lang === 'bn' ? 'otpbd.com ভিজিট করুন' : 'Visit otpbd.com'}
+                <ExternalLink className="w-4 h-4" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className={`rounded-2xl p-5 space-y-3 border ${isDark ? 'bg-[#0E1422] border-slate-800' : 'bg-white border-slate-200'}`}>
+                <h3 className="text-sm font-bold">
+                  {lang === 'bn' ? 'মূল সার্ভিস ও API' : 'Core Services & API'}
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm">
+                  {OTPBD_PARTNER_LINKS.filter((l) => l.category === 'core').map((item) => (
+                    <li key={item.url}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex items-center gap-1.5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      >
+                        <span>{lang === 'bn' ? item.labelBn : item.labelEn}</span>
+                        <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={`rounded-2xl p-5 space-y-3 border ${isDark ? 'bg-[#0E1422] border-slate-800' : 'bg-white border-slate-200'}`}>
+                <h3 className="text-sm font-bold">
+                  {lang === 'bn' ? 'জনপ্রিয় অ্যাপ OTP নম্বর' : 'Popular App OTP Numbers'}
+                </h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-3 text-xs sm:text-sm">
+                  {OTPBD_PARTNER_LINKS.filter((l) => l.category === 'apps').map((item) => (
+                    <li key={item.url}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      >
+                        <span>{lang === 'bn' ? item.labelBn : item.labelEn}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={`rounded-2xl p-5 space-y-3 border ${isDark ? 'bg-[#0E1422] border-slate-800' : 'bg-white border-slate-200'}`}>
+                <h3 className="text-sm font-bold">
+                  {lang === 'bn' ? 'দেশভিত্তিক গাইড ও সাপোর্ট' : 'Country Guides & Help'}
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm">
+                  {OTPBD_PARTNER_LINKS.filter((l) => l.category === 'guides').map((item) => (
+                    <li key={item.url}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex items-center gap-1.5 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      >
+                        <span>{lang === 'bn' ? item.labelBn : item.labelEn}</span>
+                        <ExternalLink className="w-3 h-3 opacity-60 shrink-0" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* 8. Clean Footer */}
@@ -1694,6 +1805,21 @@ const result = await response.json();`,
             >
               {lang === 'bn' ? 'ব্লগ ও টিউটোরিয়াল' : 'Blog Guides'}
             </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('tools')}
+              className="hover:text-indigo-600 cursor-pointer"
+            >
+              {lang === 'bn' ? 'ফ্রি টুলস' : 'Free Tools'}
+            </button>
+            <a
+              href="https://otpbd.com/"
+              target="_blank"
+              rel="noopener"
+              className="hover:text-indigo-600"
+            >
+              {lang === 'bn' ? 'OTP ভেরিফিকেশন · otpbd.com' : 'Partner · otpbd.com'}
+            </a>
             <button
               type="button"
               onClick={() => onOpenAuth('login')}

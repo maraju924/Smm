@@ -77,6 +77,7 @@ const ApiDocsView = lazyWithRetry(() => import('./components/views/ApiDocsView')
 const ProfileView = lazyWithRetry(() => import('./components/views/ProfileView').then(m => ({ default: m.ProfileView })));
 const MenuView = lazyWithRetry(() => import('./components/views/MenuView').then(m => ({ default: m.MenuView })));
 const ProductionPagesView = lazyWithRetry(() => import('./components/views/ProductionPagesView').then(m => ({ default: m.ProductionPagesView })));
+const FreeToolsView = lazyWithRetry(() => import('./components/views/FreeToolsView').then(m => ({ default: m.FreeToolsView })));
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
@@ -97,6 +98,7 @@ const VALID_APP_TABS = new Set([
   'menu',
   'admin',
   'blog',
+  'tools',
   'about',
   'contact',
   'terms',
@@ -120,6 +122,7 @@ function normalizeTabId(raw: string): string {
   const clean = raw.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
   if (!clean) return 'landing';
   if (clean === 'blogs') return 'blog';
+  if (clean === 'free-tools' || clean === 'creator-tools') return 'tools';
   if (clean === 'new_order') return 'new-order';
   if (clean === 'api') return 'api-docs';
   if (clean === 'track') return 'track-order';
@@ -689,6 +692,52 @@ const MainAppContent: React.FC = () => {
     );
   }
 
+  // STANDALONE PUBLIC FREE CREATOR TOOLS HUB (For Googlebot & Unauthenticated Visitors)
+  if (!isLoggedIn && currentTab === 'tools') {
+    return (
+      <>
+        <SeoHeadManager
+          currentTab="tools"
+          navParams={navParams}
+          siteSettings={siteSettings}
+          services={activeServices}
+          blogs={blogs}
+        />
+        <Toast toasts={toasts} onDismiss={removeToast} />
+        {isAuthOpen && (
+          <Suspense fallback={null}>
+            <AuthModal
+              isOpen={isAuthOpen}
+              initialMode={authInitialMode}
+              onClose={() => setIsAuthOpen(false)}
+              onSuccessToast={(msg) => {
+                addToast(msg, 'success');
+                setCurrentTab('home');
+              }}
+            />
+          </Suspense>
+        )}
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <FreeToolsView
+            siteSettings={siteSettings}
+            isPublicStandalone={true}
+            initialTool={navParams?.tool}
+            onNavigateTab={(tabId, params) => {
+              const norm = normalizeTabId(tabId);
+              if (norm === 'tools' || norm === 'blog' || norm === 'landing' || PRODUCTION_PAGE_TABS.has(norm)) {
+                handleNavigate(norm, params);
+              } else {
+                openAuthModal('register');
+              }
+            }}
+            onOpenAuth={(mode) => openAuthModal(mode || 'login')}
+            onShowToast={addToast}
+          />
+        </Suspense>
+      </>
+    );
+  }
+
   // STANDALONE PUBLIC SEO PRODUCTION PAGES (About, Contact, Terms, Privacy, Refund for Unauthenticated Visitors)
   if (!isLoggedIn && PRODUCTION_PAGE_TABS.has(currentTab)) {
     return (
@@ -1005,6 +1054,17 @@ const MainAppContent: React.FC = () => {
                   }
                   isPublicStandalone={false}
                   onOpenAuth={() => setIsAuthOpen(true)}
+                />
+              )}
+
+              {currentTab === 'tools' && (
+                <FreeToolsView
+                  siteSettings={siteSettings}
+                  isPublicStandalone={false}
+                  initialTool={navParams?.tool}
+                  onNavigateTab={handleNavigate}
+                  onOpenAuth={() => setIsAuthOpen(true)}
+                  onShowToast={addToast}
                 />
               )}
 

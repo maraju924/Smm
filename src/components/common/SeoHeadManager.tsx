@@ -5,9 +5,16 @@ import {
   BD_MAIN_SEO_KEYWORD,
   DEFAULT_BD_SEO_KEYWORDS_STRING,
   INITIAL_SEO_BLOG_POSTS,
-  getLiveSiteOrigin
+  getLiveSiteOrigin,
+  getLiveSiteHost
 } from '../../data/seedServices';
 import { PROGRAMMATIC_SEO_LANDING_PAGES } from '../../services/blogSeoService';
+import {
+  TOOL_SEO_CONTENT,
+  PARTNER_OTPBD_URL,
+  TOOL_OTPBD_COMPANION,
+  type ToolId
+} from '../../utils/creatorTools';
 
 interface SeoHeadManagerProps {
   currentTab: string;
@@ -53,16 +60,18 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
   blogs = INITIAL_SEO_BLOG_POSTS
 }) => {
   useEffect(() => {
-    const brandName = siteSettings.siteName?.trim() || 'Boostlagbe.com';
     const baseOrigin = getLiveSiteOrigin(siteSettings);
+    const liveHost = getLiveSiteHost(siteSettings);
+    const rawSiteName = siteSettings.siteName?.trim() || '';
+    const brandName = rawSiteName && !/boostlagbe\.com/i.test(rawSiteName) ? rawSiteName : 'বুস্ট লাগবে';
 
     const baseTitle =
       siteSettings.seoTitle?.trim() ||
-      `বুস্ট লাগবে | bKash Nagad SMM Panel BD – smm.khatirajbd.com`;
+      `বুস্ট লাগবে | bKash Nagad SMM Panel BD – ${liveHost}`;
 
     const baseDescription =
       siteSettings.seoDescription?.trim() ||
-      'বুস্ট লাগবে (smm.khatirajbd.com) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh। Facebook, YouTube, TikTok ও Instagram বুস্ট ও API v2।';
+      `বুস্ট লাগবে (${liveHost}) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh। Facebook, YouTube, TikTok ও Instagram বুস্ট ও API v2।`;
 
     let keywords = siteSettings.seoKeywords?.trim() || DEFAULT_BD_SEO_KEYWORDS_STRING;
 
@@ -87,6 +96,11 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
     const activePseoPage =
       currentTab === 'blog' && activePseo
         ? PROGRAMMATIC_SEO_LANDING_PAGES.find((p) => p.slug.toLowerCase() === activePseo)
+        : null;
+    const activeToolRaw = String(navParams?.tool || '').trim().toLowerCase() as ToolId;
+    const activeToolSeo =
+      currentTab === 'tools' && activeToolRaw && TOOL_SEO_CONTENT[activeToolRaw]
+        ? TOOL_SEO_CONTENT[activeToolRaw]
         : null;
 
     if (currentTab === 'blog') {
@@ -140,15 +154,27 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
       }
     } else if (currentTab === 'services') {
       if (activeCategory && activeCategory !== 'All') {
-        pageTitle = `Buy ${activeCategory} Boost Services BD (বুস্ট লাগবে) | ${brandName}`;
-        pageDescription = `Boostlagbe.com (বুস্ট লাগবে)-এ সবচেয়ে কম দামে ${activeCategory} Followers, Views, Watchtime ও Monetization সার্ভিস নিন। বিকাশ ও নগদে অটোমেটিক পেমেন্ট ও ইনস্ট্যান্ট ডেলিভারি।`;
+        pageTitle = `Buy ${activeCategory} Boost Services BD (${liveHost}) | ${brandName}`;
+        pageDescription = `${brandName} (${liveHost})-এ সবচেয়ে কম দামে ${activeCategory} Followers, Views, Watchtime ও Monetization সার্ভিস নিন। বিকাশ ও নগদে অটোমেটিক পেমেন্ট ও ইনস্ট্যান্ট ডেলিভারি।`;
         canonicalUrl = `${baseOrigin}/?tab=services&category=${encodeURIComponent(activeCategory)}`;
         breadcrumbLabel = `${activeCategory} SMM Services BD`;
       } else {
-        pageTitle = `SMM Services & BDT Price List (বুস্ট লাগবে ডট কম) | ${brandName}`;
-        pageDescription = `Boostlagbe.com (বুস্টলাগবে) লাইভ SMM সার্ভিস ক্যাটালগ ও বাংলাদেশের সর্বনিম্ন রেট লিস্ট (BDT)। Facebook Monetization, YouTube 4000h Watchtime, TikTok Views ও Instagram Followers।`;
+        pageTitle = `SMM Services & BDT Price List (${liveHost}) | ${brandName}`;
+        pageDescription = `${brandName} (${liveHost}) লাইভ SMM সার্ভিস ক্যাটালগ ও বাংলাদেশের সর্বনিম্ন রেট লিস্ট (BDT)। Facebook Monetization, YouTube 4000h Watchtime, TikTok Views ও Instagram Followers।`;
         canonicalUrl = `${baseOrigin}/?tab=services`;
         breadcrumbLabel = 'Services & Price List';
+      }
+    } else if (currentTab === 'tools') {
+      if (activeToolSeo) {
+        pageTitle = `${activeToolSeo.title} | ${brandName}`;
+        pageDescription = activeToolSeo.description;
+        canonicalUrl = `${baseOrigin}/?tab=tools&tool=${encodeURIComponent(activeToolRaw)}`;
+        breadcrumbLabel = activeToolSeo.h1;
+      } else {
+        pageTitle = `Free Creator Tools Bangladesh – Thumbnail, Hashtag, QR & Earnings Calc | ${brandName}`;
+        pageDescription = `ফ্রি ইউটিউব থাম্বনেইল ডাউনলোডার, হ্যাশট্যাগ ও ক্যাপশন জেনারেটর, স্টাইলিশ ফন্ট, YouTube/Facebook আয় ক্যালকুলেটর, WhatsApp QR কোড ও মনিটাইজেশন চেকার — ১০০% ফ্রি (${liveHost})।`;
+        canonicalUrl = `${baseOrigin}/?tab=tools`;
+        breadcrumbLabel = 'Free Creator Tools';
       }
     } else if (currentTab === 'api' || currentTab === 'api-docs') {
       pageTitle = `Wholesale SMM Reseller API v2 Provider Bangladesh | ${brandName}`;
@@ -356,6 +382,19 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
         name: activeBlogPost.title,
         item: canonicalUrl
       });
+    } else if (currentTab === 'tools' && activeToolSeo) {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Free Creator Tools',
+        item: `${baseOrigin}/?tab=tools`
+      });
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 3,
+        name: activeToolSeo.h1,
+        item: canonicalUrl
+      });
     } else if (currentTab !== 'landing' && currentTab !== 'home') {
       breadcrumbItems.push({
         '@type': 'ListItem',
@@ -392,7 +431,7 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
               name: activeBlogPost.authorName || 'তানভীর আহমেদ (Tanvir Ahmed)',
               jobTitle:
                 activeBlogPost.authorRole ||
-                'Senior Social Media Growth Strategist, Boostlagbe.com',
+                `Senior Social Media Growth Strategist, ${liveHost}`,
               description:
                 activeBlogPost.authorBio ||
                 'বাংলাদেশের সোশ্যাল মিডিয়া গ্রোথ, মনিটাইজেশন ও এসইও স্ট্র্যাটেজি বিশেষজ্ঞ।',
@@ -540,7 +579,7 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             'বুস্ট লাগবে',
             'বুস্ট লাগবে ডট কম',
             'বুস্টলাগবে ডট কম',
-            'smm.khatirajbd.com',
+            liveHost,
             'boost lagbe',
             'boost lagobe',
             BD_MAIN_SEO_KEYWORD
@@ -560,7 +599,14 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             lowPrice: String(lowPrice),
             highPrice: String(highPrice),
             offerCount: String(Math.max(activeServices.length, 50))
-          }
+          },
+          ...(currentTab === 'tools'
+            ? {
+                relatedLink: activeToolSeo
+                  ? [PARTNER_OTPBD_URL, TOOL_OTPBD_COMPANION[activeToolRaw].url]
+                  : PARTNER_OTPBD_URL
+              }
+            : { relatedLink: PARTNER_OTPBD_URL })
         },
         {
           '@type': 'Organization',
@@ -570,7 +616,7 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             'বুস্টলাগবে',
             'বুস্ট লাগবে',
             'বুস্ট লাগবে ডট কম',
-            'smm.khatirajbd.com',
+            liveHost,
             'boost lagbe',
             'boost lagobe'
           ],
@@ -616,6 +662,15 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
           mainEntity:
             activeBlogPost && activeBlogPost.faqItems && activeBlogPost.faqItems.length > 0
               ? activeBlogPost.faqItems.map((f) => ({
+                  '@type': 'Question',
+                  name: f.question,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: f.answer
+                  }
+                }))
+              : activeToolSeo
+              ? activeToolSeo.faqs.map((f) => ({
                   '@type': 'Question',
                   name: f.question,
                   acceptedAnswer: {

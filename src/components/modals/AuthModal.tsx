@@ -22,7 +22,7 @@ import {
   ClipboardPaste,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { BRAND_LOGO_URL } from '../../data/seedServices';
+import { BRAND_LOGO_URL, getLiveSiteHost } from '../../data/seedServices';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -49,6 +49,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     darkMode,
   } = useAuth();
 
+  const liveBrandLabel = getLiveSiteHost();
   const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -320,14 +321,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="flex items-center gap-3">
                   <img
                     src={BRAND_LOGO_URL}
-                    alt="Boostlagbe.com"
+                    alt={liveBrandLabel}
                     width={44}
                     height={44}
                     className="w-11 h-11 rounded-2xl object-cover bg-white/10 border border-white/20 p-0.5 shrink-0"
                   />
                   <div>
                     <span className="text-base font-extrabold tracking-tight block leading-none">
-                      Boostlagbe.com
+                      {liveBrandLabel}
                     </span>
                     <span className="text-xs text-indigo-100 block mt-1">
                       বুস্ট লাগবে · অটোমেটেড SMM প্যানেল
@@ -433,7 +434,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ) : (
                     <img
                       src={BRAND_LOGO_URL}
-                      alt="Boostlagbe.com"
+                      alt={liveBrandLabel}
                       width={40}
                       height={40}
                       className="w-10 h-10 rounded-xl object-cover border border-slate-200 dark:border-slate-800 shrink-0 lg:hidden"
@@ -454,7 +455,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         : 'Reset Password'}
                     </h2>
                     <p className={`text-xs truncate ${mutedText}`}>
-                      Boostlagbe.com · {language === 'bn' ? 'তাৎক্ষণিক মেম্বার এক্সেস' : 'Instant member access'}
+                      {liveBrandLabel} · {language === 'bn' ? 'তাৎক্ষণিক মেম্বার এক্সেস' : 'Instant member access'}
                     </p>
                   </div>
                 </div>

@@ -314,6 +314,46 @@ export const AdminSeoAuditPanel: React.FC = () => {
             <span>/rss.xml</span>
             <ExternalLink className="w-3 h-3 opacity-60" />
           </a>
+          <a
+            href="/sitemap_index.xml"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <Globe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+            <span>/sitemap_index.xml</span>
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </a>
+          <a
+            href="/.well-known/ai-catalog.json"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <Bot className="w-3.5 h-3.5 text-fuchsia-600 dark:text-fuchsia-400" />
+            <span>/ai-catalog.json</span>
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </a>
+          <a
+            href="/.well-known/security.txt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+            <span>/security.txt</span>
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </a>
+          <a
+            href="/api/seo/indexnow-key"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>IndexNow Key</span>
+            <ExternalLink className="w-3 h-3 opacity-60" />
+          </a>
         </div>
       </div>
 

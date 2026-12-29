@@ -19,9 +19,11 @@ import {
   LogOut,
   BookOpen,
   Code2,
+  Wrench,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { BRAND_LOGO_URL } from '../../data/seedServices';
+import { BRAND_LOGO_URL, getLiveSiteHost } from '../../data/seedServices';
 
 interface DesktopSidebarProps {
   currentTab: string;
@@ -56,6 +58,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onToggleCollapse,
 }) => {
   const { profile, isAdmin, language, darkMode, formatPrice, logout } = useAuth();
+  const liveBrandLabel = getLiveSiteHost();
 
   const navGroups: { label: string; items: NavItem[] }[] = [
     {
@@ -137,6 +140,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           icon: BookOpen,
         },
         {
+          id: 'tools',
+          label: language === 'bn' ? 'ফ্রি ক্রিয়েটর টুলস' : 'Free Creator Tools',
+          icon: Wrench,
+        },
+        {
           id: 'profile',
           label: language === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings',
           icon: User,
@@ -166,7 +174,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         >
           <img
             src={BRAND_LOGO_URL}
-            alt="Boostlagbe.com"
+            alt={liveBrandLabel}
             width={36}
             height={36}
             className={`w-9 h-9 rounded-xl object-cover border shrink-0 ${dividerBorder}`}
@@ -174,7 +182,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           {!collapsed && (
             <div className="text-left min-w-0">
               <span className="font-extrabold text-sm tracking-tight truncate block">
-                Boostlagbe.com
+                {liveBrandLabel}
               </span>
               <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 truncate">
                 {language === 'bn' ? 'ইউজার কন্ট্রোল প্যানেল' : 'Member Workspace'}
@@ -282,6 +290,33 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             })}
           </div>
         ))}
+
+        {/* Sister Platform: OTPBD */}
+        <div className={`pt-2 border-t ${dividerBorder}`}>
+          <a
+            href="https://otpbd.com/"
+            target="_blank"
+            rel="noopener"
+            title={collapsed ? 'OTPBD – Virtual Numbers (otpbd.com)' : undefined}
+            className={`w-full flex items-center ${
+              collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+            } rounded-xl text-xs font-semibold transition-colors ${
+              darkMode
+                ? 'text-slate-300 hover:text-white hover:bg-slate-800/80'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              {!collapsed && (
+                <span className="truncate">
+                  {language === 'bn' ? 'OTPBD ভার্চুয়াল নম্বর' : 'OTPBD (otpbd.com)'}
+                </span>
+              )}
+            </div>
+            {!collapsed && <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />}
+          </a>
+        </div>
 
         {/* Dedicated Admin Console Entry */}
         {isAdmin && (

@@ -68,6 +68,7 @@ import {
   getCommunityTopicRequests
 } from '../../services/blogSeoService';
 import { saveSiteSettings } from '../../services/db';
+import { getLiveSiteOrigin, getLiveSiteHost } from '../../data/seedServices';
 import { AdminSeoAuditPanel } from './AdminSeoAuditPanel';
 
 interface AdminBlogManagerProps {
@@ -454,7 +455,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
       const res = await findContextualOnlineImagesOnServer({
         topic: title || aiTopic || focusKeyword || 'Bangladesh Social Media Growth',
         category: category || aiCategory || 'Facebook',
-        focusKeyword: focusKeyword || aiFocusKeyword || 'boostlagbe.com',
+        focusKeyword: focusKeyword || aiFocusKeyword || getLiveSiteHost(siteSettings),
         existingCoverUrls: blogs.map((b) => b.coverImage).filter(Boolean)
       });
       if (res.coverImage) setCoverImage(res.coverImage);
@@ -475,33 +476,34 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     setExcerpt('');
     setContent('');
     setCoverImage(DEFAULT_COVER_IMAGE);
-    setCoverImageAlt('Boostlagbe.com - Best Automated SMM Panel in Bangladesh');
+    const liveHost = getLiveSiteHost(siteSettings);
+    setCoverImageAlt(`${liveHost} - Best Automated SMM Panel in Bangladesh`);
     setCategory('Facebook');
     setStatus('published');
-    setFocusKeyword('boostlagbe.com');
+    setFocusKeyword(liveHost);
     setSecondaryKeywordsInput(
-      'বুস্ট লাগবে, বুস্টলাগবে ডট কম, smm panel bd, facebook page boost bd, tiktok views bangladesh'
+      `বুস্ট লাগবে, বুস্টলাগবে ডট কম, ${liveHost}, smm panel bd, facebook page boost bd, tiktok views bangladesh`
     );
-    setTagsInput('Boostlagbe, SMM Panel Bangladesh, Facebook Boost, TikTok Growth');
+    setTagsInput('বুস্ট লাগবে, SMM Panel Bangladesh, Facebook Boost, TikTok Growth');
     setSeoTitle('');
     setSeoDescription('');
     setCanonicalUrl('');
     setMetaRobots('index, follow');
     setSchemaType('BlogPosting');
     setAuthorName('তানভীর আহমেদ (Tanvir Ahmed)');
-    setAuthorRole('Senior Social Media Growth Strategist, Boostlagbe.com');
+    setAuthorRole(`Senior Social Media Growth Strategist, ${liveHost}`);
     setAuthorBio(
       'তানভীর আহমেদ গত ৬+ বছর ধরে বাংলাদেশের ১০,০০০+ ফেসবুক পেজ, ইউটিউব চ্যানেল এবং ই-কমার্স ব্র্যান্ডের অর্গানিক গ্রোথ, মনিটাইজেশন ও এসইও স্ট্র্যাটেজি নিয়ে কাজ করছেন।'
     );
-    setReviewedBy('Boostlagbe Editorial & SEO Review Board');
+    setReviewedBy(`${liveHost} Editorial & SEO Review Board`);
     setKeyTakeawaysInput(
       'মাত্র ১ থেকে ৫ মিনিটে অটোমেটেড সোশ্যাল মিডিয়া বুস্ট ডেলিভারি\nবিকাশ, নগদ ও রকেটে মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট ওয়ালেট ডিপোজিট\n৩০ দিনের অটো রিফিল গ্যারান্টি ও ১০০% অ্যাকাউন্ট সেফটি'
     );
     setFaqItems([
       {
-        question: 'Boostlagbe.com থেকে সার্ভিস নিলে কত সময়ে ডেলিভারি পাওয়া যায়?',
+        question: `${liveHost} থেকে সার্ভিস নিলে কত সময়ে ডেলিভারি পাওয়া যায়?`,
         answer:
-          'Boostlagbe.com-এ অর্ডার করার সাথে সাথেই অটোমেটেড ক্লাউড এপিআইয়ের মাধ্যমে ১ থেকে ৫ মিনিটের মধ্যে ডেলিভারি শুরু হয়ে যায়।'
+          `${liveHost}-এ অর্ডার করার সাথে সাথেই অটোমেটেড ক্লাউড এপিআইয়ের মাধ্যমে ১ থেকে ৫ মিনিটের মধ্যে ডেলিভারি শুরু হয়ে যায়।`
       },
       {
         question: 'পেমেন্ট কীভাবে সম্পন্ন করব?',
@@ -535,7 +537,8 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     setCoverImageAlt(post.coverImageAlt || post.title);
     setCategory(post.category || 'Facebook');
     setStatus(post.status || 'published');
-    setFocusKeyword(post.focusKeyword || 'boostlagbe.com');
+    const liveHost = getLiveSiteHost(siteSettings);
+    setFocusKeyword(post.focusKeyword || liveHost);
     setSecondaryKeywordsInput((post.secondaryKeywords || []).join(', '));
     setTagsInput((post.tags || []).join(', '));
     setSeoTitle(post.seoTitle || post.metaTitle || post.title);
@@ -544,20 +547,20 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
     setMetaRobots(post.metaRobots || 'index, follow');
     setSchemaType(post.schemaType || 'BlogPosting');
     setAuthorName(post.authorName || 'তানভীর আহমেদ (Tanvir Ahmed)');
-    setAuthorRole(post.authorRole || 'Senior Social Media Growth Strategist, Boostlagbe.com');
+    setAuthorRole(post.authorRole || `Senior Social Media Growth Strategist, ${liveHost}`);
     setAuthorBio(
       post.authorBio ||
         'তানভীর আহমেদ গত ৬+ বছর ধরে বাংলাদেশের ১০,০০০+ ফেসবুক পেজ, ইউটিউব চ্যানেল এবং ই-কমার্স ব্র্যান্ডের অর্গানিক গ্রোথ, মনিটাইজেশন ও এসইও স্ট্র্যাটেজি নিয়ে কাজ করছেন।'
     );
-    setReviewedBy(post.reviewedBy || 'Boostlagbe Editorial & SEO Review Board');
+    setReviewedBy(post.reviewedBy || `${liveHost} Editorial & SEO Review Board`);
     setKeyTakeawaysInput((post.keyTakeaways || []).join('\n'));
     setFaqItems(
       post.faqItems && post.faqItems.length > 0
         ? post.faqItems
         : [
             {
-              question: 'Boostlagbe.com কীভাবে কাজ করে?',
-              answer: 'Boostlagbe.com শতভাগ অটোমেটেড এসএমএম প্যানেল হিসেবে কাজ করে।'
+              question: `${liveHost} কীভাবে কাজ করে?`,
+              answer: `${liveHost} শতভাগ অটোমেটেড এসএমএম প্যানেল হিসেবে কাজ করে।`
             }
           ]
     );
@@ -650,10 +653,11 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
 
     setIsOptimizingSeo(true);
     try {
+      const liveHost = getLiveSiteHost(siteSettings);
       const optimized = await optimizeBlogSeoWithGeminiOnServer({
-        title: title.trim() || 'Boostlagbe.com SMM Guide',
+        title: title.trim() || `${liveHost} SMM Guide`,
         content: content.trim() || excerpt.trim() || title.trim(),
-        focusKeyword: focusKeyword.trim() || 'boostlagbe.com',
+        focusKeyword: focusKeyword.trim() || liveHost,
         apiKey: siteSettings.geminiApiKey,
         model: siteSettings.geminiModel || 'gemini-2.5-flash'
       });
@@ -707,11 +711,12 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
 
     const existingPost = editingId ? blogs.find((b) => b.id === editingId) : null;
     const now = Date.now();
-    const resolvedMetaTitle = (seoTitle.trim() || `${title.trim()} | Boostlagbe.com`).slice(0, 75);
+    const liveHost = getLiveSiteHost(siteSettings);
+    const resolvedMetaTitle = (seoTitle.trim() || `${title.trim()} | ${liveHost}`).slice(0, 75);
     const resolvedMetaDesc = (
       seoDescription.trim() ||
       excerpt.trim() ||
-      `${title.trim()} নিয়ে সম্পূর্ণ গাইড পড়ুন Boostlagbe.com-এ।`
+      `${title.trim()} নিয়ে সম্পূর্ণ গাইড পড়ুন ${liveHost}-এ।`
     ).slice(0, 175);
 
     const postObj: SMMBlogPost = {
@@ -721,24 +726,24 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
       excerpt:
         excerpt.trim() ||
         seoDescription.trim() ||
-        `${title.trim()} - Boostlagbe.com অফিসিয়াল গাইড।`,
+        `${title.trim()} - ${liveHost} অফিসিয়াল গাইড।`,
       content: content.trim(),
       coverImage: coverImage.trim() || DEFAULT_COVER_IMAGE,
-      coverImageAlt: coverImageAlt.trim() || `${title.trim()} - Boostlagbe.com`,
+      coverImageAlt: coverImageAlt.trim() || `${title.trim()} - ${liveHost}`,
       category: category || 'Facebook',
-      tags: tagsArray.length > 0 ? tagsArray : ['Boostlagbe', 'SMM Panel Bangladesh'],
-      focusKeyword: focusKeyword.trim() || 'boostlagbe.com',
+      tags: tagsArray.length > 0 ? tagsArray : ['বুস্ট লাগবে', 'SMM Panel Bangladesh'],
+      focusKeyword: focusKeyword.trim() || liveHost,
       secondaryKeywords:
         secondaryKeywordsArray.length > 0
           ? secondaryKeywordsArray
-          : ['বুস্ট লাগবে', 'বুস্টলাগবে ডট কম', 'smm panel bd'],
+          : ['বুস্ট লাগবে', liveHost, 'smm panel bd'],
       metaTitle: resolvedMetaTitle,
       metaDescription: resolvedMetaDesc,
       seoTitle: resolvedMetaTitle,
       seoDescription: resolvedMetaDesc,
       canonicalUrl:
         canonicalUrl.trim() ||
-        `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(finalSlug)}`,
+        `${getLiveSiteOrigin(siteSettings)}/?tab=blog&slug=${encodeURIComponent(finalSlug)}`,
       ogType: 'article',
       schemaType,
       metaRobots,
@@ -749,9 +754,9 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
       keyTakeaways: keyTakeawaysArray,
       faqItems: faqItems.filter((f) => f.question.trim() && f.answer.trim()),
       authorName: authorName.trim() || 'তানভীর আহমেদ (Tanvir Ahmed)',
-      authorRole: authorRole.trim() || 'Senior Social Media Growth Strategist, Boostlagbe.com',
+      authorRole: authorRole.trim() || `Senior Social Media Growth Strategist, ${liveHost}`,
       authorBio: authorBio.trim(),
-      reviewedBy: reviewedBy.trim() || 'Boostlagbe Editorial & SEO Review Board',
+      reviewedBy: reviewedBy.trim() || `${liveHost} Editorial & SEO Review Board`,
       status,
       views: existingPost?.views || 135,
       aiGenerated: true,
@@ -2289,7 +2294,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                     value={title}
                     onChange={(e) => {
                       setTitle(e.target.value);
-                      if (!seoTitle) setSeoTitle(`${e.target.value} | Boostlagbe.com`);
+                      if (!seoTitle) setSeoTitle(`${e.target.value} | ${getLiveSiteHost(siteSettings)}`);
                     }}
                     placeholder="যেমন: ফেসবুক পেজ মনিটাইজেশন পাওয়ার সম্পূর্ণ গাইড ২০২৬ (60k Watchtime ও ফলোয়ার)"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white"
@@ -2391,7 +2396,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                           );
                         } else {
                           insertHtmlSnippet(
-                            '<p>আজই সেরা দামে অর্ডার করতে আমাদের <a href="/?tab=services"><strong>Boostlagbe.com সার্ভিস লিস্ট</strong></a> অথবা <a href="/?tab=new_order"><strong>নিউ অর্ডার পেজ</strong></a> ভিজিট করুন।</p>'
+                            `<p>আজই সেরা দামে অর্ডার করতে আমাদের <a href="/?tab=services"><strong>${getLiveSiteHost(siteSettings)} সার্ভিস লিস্ট</strong></a> অথবা <a href="/?tab=new-order"><strong>নিউ অর্ডার পেজ</strong></a> ভিজিট করুন।</p>`
                           );
                         }
                       }}
@@ -2501,7 +2506,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                       type="text"
                       value={coverImageAlt}
                       onChange={(e) => setCoverImageAlt(e.target.value)}
-                      placeholder="Boostlagbe.com - Facebook Page Boost & SMM Panel Bangladesh"
+                      placeholder={`${getLiveSiteHost(siteSettings)} - Facebook Page Boost & SMM Panel Bangladesh`}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                     />
                   </div>
@@ -2524,7 +2529,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                     type="text"
                     value={focusKeyword}
                     onChange={(e) => setFocusKeyword(e.target.value)}
-                    placeholder="boostlagbe.com"
+                    placeholder={getLiveSiteHost(siteSettings)}
                     className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white"
                   />
                 </div>
@@ -2634,7 +2639,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                         GSC High-CTR A/B Title Variants (১-ক্লিকে সিলেক্ট করুন):
                       </span>
                       <div className="grid grid-cols-1 gap-1.5">
-                        {generateAbCtrTitleVariants(title || focusKeyword, focusKeyword || 'boostlagbe.com').map(
+                        {generateAbCtrTitleVariants(title || focusKeyword, focusKeyword || getLiveSiteHost(siteSettings)).map(
                           (variant, vIdx) => (
                             <button
                               key={vIdx}
@@ -2933,27 +2938,27 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                 <div className="flex items-center gap-2">
                   <img
                     src="/brand-logo.png"
-                    alt="Boostlagbe.com"
+                    alt={getLiveSiteHost(siteSettings)}
                     className="w-6 h-6 rounded-full object-cover"
                   />
                   <div className="leading-tight">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
-                      Boostlagbe.com
+                      {getLiveSiteHost(siteSettings)}
                     </span>
                     <span className="text-[11px] text-slate-500 block truncate max-w-[230px]">
-                      {typeof window !== 'undefined' ? window.location.origin : 'https://smm.khatirajbd.com'} › blog › {slug || 'seo-guide'}
+                      {getLiveSiteOrigin(siteSettings)} › blog › {slug || 'seo-guide'}
                     </span>
                   </div>
                 </div>
 
                 <h4 className="text-base font-bold text-blue-600 dark:text-blue-400 hover:underline leading-snug line-clamp-2">
-                  {seoTitle || title || 'Boostlagbe.com - Best Automated SMM Panel in Bangladesh'}
+                  {seoTitle || title || `${getLiveSiteHost(siteSettings)} - Best Automated SMM Panel in Bangladesh`}
                 </h4>
 
                 <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
                   {seoDescription ||
                     excerpt ||
-                    'ফেসবুক পেজ মনিটাইজেশন, টিকটক ভিউ, ইউটিউব সাবস্ক্রাইবার এবং ইনস্ট্যান্ট সোশ্যাল মিডিয়া বুস্ট সার্ভিস নিন Boostlagbe.com থেকে।'}
+                    `ফেসবুক পেজ মনিটাইজেশন, টিকটক ভিউ, ইউটিউব সাবস্ক্রাইবার এবং ইনস্ট্যান্ট সোশ্যাল মিডিয়া বুস্ট সার্ভিস নিন ${getLiveSiteHost(siteSettings)} থেকে।`}
                 </p>
 
                 {/* Rich FAQ Preview in Google SERP */}

@@ -6,7 +6,7 @@ export const BRAND_LOGO_URL = '/brand-logo.png';
  * Researched #1 Google Bangladesh Brand & SMM Keyword Matrix for Boostlagbe.com
  * Includes exact Bengali, English, Banglish, and phonetic variations so Boostlagbe.com ranks #1
  */
-export const BD_MAIN_SEO_KEYWORD = 'Boostlagbe.com – বুস্ট লাগবে | #1 bKash Nagad SMM Panel Bangladesh';
+export const BD_MAIN_SEO_KEYWORD = 'বুস্ট লাগবে – smm.khatirajbd.com | bKash Nagad SMM Panel Bangladesh';
 
 export const BD_SUB_SEO_KEYWORDS: string[] = [
   'বুস্টলাগবে',
@@ -43,7 +43,7 @@ export const DEFAULT_BD_SEO_KEYWORDS_STRING = [
 export function getLiveSiteOrigin(siteSettings?: SiteSettings): string {
   if (typeof window !== 'undefined' && window.location?.origin) {
     const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+    if (host && host !== 'localhost' && host !== '127.0.0.1' && !/boostlagbe\.com/i.test(host)) {
       return window.location.origin.replace(/\/+$/, '');
     }
   }
@@ -52,14 +52,21 @@ export function getLiveSiteOrigin(siteSettings?: SiteSettings): string {
     const normalized = configured.startsWith('http') ? configured : `https://${configured}`;
     return normalized.replace(/\/+$/, '');
   }
-  if (typeof window !== 'undefined' && window.location?.origin) {
+  if (typeof window !== 'undefined' && window.location?.origin && !/boostlagbe\.com/i.test(window.location.origin)) {
     return window.location.origin.replace(/\/+$/, '');
   }
   return 'https://smm.khatirajbd.com';
 }
 
+export function getLiveSiteHost(siteSettings?: SiteSettings): string {
+  return getLiveSiteOrigin(siteSettings)
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .trim();
+}
+
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  siteName: 'Boostlagbe.com',
+  siteName: 'বুস্ট লাগবে',
   bkashNumber: '',
   nagadNumber: '',
   rocketNumber: '',

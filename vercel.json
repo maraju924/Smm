@@ -29,6 +29,19 @@
       ]
     },
     {
+      "source": "/sitemap_index.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0" }
+      ]
+    },
+    {
+      "source": "/.well-known/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" }
+      ]
+    },
+    {
       "source": "/favicon.ico",
       "headers": [
         { "key": "Content-Type", "value": "image/x-icon" },
@@ -51,12 +64,16 @@
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/index" },
+    { "source": "/sitemap_index.xml", "destination": "/api/index" },
     { "source": "/robots.txt", "destination": "/api/index" },
     { "source": "/rss.xml", "destination": "/api/index" },
     { "source": "/feed.xml", "destination": "/api/index" },
     { "source": "/llms.txt", "destination": "/api/index" },
+    { "source": "/site.webmanifest", "destination": "/api/index" },
+    { "source": "/security.txt", "destination": "/api/index" },
+    { "source": "/.well-known/(.*)", "destination": "/api/index" },
     { "source": "/((?!index\\.html$)[^/]+\\.html)", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/((?!api/|assets/|favicon\\.ico|favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png|site\\.webmanifest|robots\\.txt|sitemap\\.xml|rss\\.xml|feed\\.xml|llms\\.txt|[^/]+\\.html).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|\\.well-known/|favicon\\.ico|favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png|site\\.webmanifest|robots\\.txt|sitemap\\.xml|sitemap_index\\.xml|rss\\.xml|feed\\.xml|llms\\.txt|security\\.txt|[^/]+\\.html).*)", "destination": "/index.html" }
   ]
 }

@@ -16,7 +16,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { Announcement } from '../../types';
-import { BRAND_LOGO_URL } from '../../data/seedServices';
+import { BRAND_LOGO_URL, getLiveSiteHost } from '../../data/seedServices';
 
 interface NavbarProps {
   onOpenAuth: () => void;
@@ -48,6 +48,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const [showNotifications, setShowNotifications] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const liveBrandLabel = getLiveSiteHost();
 
   const getTabTitle = (tab: string): { title: string; group: string } => {
     switch (tab) {
@@ -106,6 +107,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           title: language === 'bn' ? 'রিসেলার API ডকুমেন্টেশন' : 'Reseller API v2',
           group: language === 'bn' ? 'ডেভেলপার' : 'API',
         };
+      case 'tools':
+        return {
+          title: language === 'bn' ? 'ফ্রি ক্রিয়েটর টুলস' : 'Free Creator Tools',
+          group: language === 'bn' ? 'টুলস' : 'Tools',
+        };
       case 'profile':
         return {
           title: language === 'bn' ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings',
@@ -143,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <img
               src={BRAND_LOGO_URL}
-              alt="Boostlagbe.com"
+              alt={liveBrandLabel}
               width={36}
               height={36}
               className={`w-9 h-9 rounded-xl object-cover border shrink-0 ${
@@ -152,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
             <div className="min-w-0">
               <span className="font-extrabold text-[15px] tracking-tight block leading-none truncate">
-                Boostlagbe.com
+                {liveBrandLabel}
               </span>
               <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 block mt-0.5 truncate">
                 {currentMeta.title}

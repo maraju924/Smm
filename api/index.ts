@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -2514,20 +2515,42 @@ app.get('/api/zinipay/logs', (_req: Request, res: Response) => {
 // ============================================================================
 // 5B. DYNAMIC GOOGLE BANGLADESH SEO ENGINE (/sitemap.xml & /robots.txt)
 // ============================================================================
+export function extractHostFromOrigin(origin: string): string {
+  return String(origin || '')
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .trim();
+}
+
 export function resolveLiveRequestOrigin(req: Request, customFallback?: string): string {
   const forwardedProto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'https';
   const proto = forwardedProto.split(',')[0].trim() || 'https';
   const rawHost = (req.headers['x-forwarded-host'] as string) || req.get('host') || '';
   const cleanHost = rawHost.split(',')[0].trim();
 
-  if (cleanHost && !cleanHost.startsWith('localhost') && !cleanHost.startsWith('127.0.0.1')) {
+  if (
+    cleanHost &&
+    !cleanHost.startsWith('localhost') &&
+    !cleanHost.startsWith('127.0.0.1') &&
+    !/boostlagbe\.com/i.test(cleanHost)
+  ) {
     const effectiveProto = cleanHost.includes('localhost') ? proto : 'https';
     return `${effectiveProto}://${cleanHost}`.replace(/\/+$/, '');
   }
 
-  if (customFallback && customFallback.trim() && !/boostlagbe\.com/i.test(customFallback)) {
-    const c = customFallback.trim();
-    return (c.startsWith('http') ? c : `https://${c}`).replace(/\/+$/, '');
+  const configuredDomain = String(
+    customFallback ||
+      serverSettingsCache?.seoCanonicalDomain ||
+      serverSettingsCache?.zinipayBrandDomain ||
+      ''
+  ).trim();
+  if (configuredDomain && !/boostlagbe\.com/i.test(configuredDomain)) {
+    return (configuredDomain.startsWith('http') ? configuredDomain : `https://${configuredDomain}`).replace(/\/+$/, '');
+  }
+
+  const envOrigin = String(process.env.APP_URL || process.env.PUBLIC_SITE_URL || '').trim();
+  if (envOrigin && !/boostlagbe\.com/i.test(envOrigin)) {
+    return (envOrigin.startsWith('http') ? envOrigin : `https://${envOrigin}`).replace(/\/+$/, '');
   }
 
   if (cleanHost && !/boostlagbe\.com/i.test(cleanHost)) {
@@ -2587,6 +2610,13 @@ const handleSitemapXml = async (req: Request, res: Response) => {
       { loc: `${baseOrigin}/?tab=services`, priority: '0.95', changefreq: 'hourly', lastmod: todayIso },
       { loc: `${baseOrigin}/?tab=new-order`, priority: '0.95', changefreq: 'daily', lastmod: todayIso },
       { loc: `${baseOrigin}/?tab=blog`, priority: '0.95', changefreq: 'daily', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools`, priority: '0.95', changefreq: 'weekly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=youtube-thumbnail`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=hashtag-caption`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=stylish-font`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=earnings-calc`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=whatsapp-qr`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
+      { loc: `${baseOrigin}/?tab=tools&tool=monetization-tracker`, priority: '0.90', changefreq: 'monthly', lastmod: todayIso },
       { loc: `${baseOrigin}/?tab=about`, priority: '0.85', changefreq: 'monthly', lastmod: todayIso },
       { loc: `${baseOrigin}/?tab=contact`, priority: '0.85', changefreq: 'weekly', lastmod: todayIso },
       { loc: `${baseOrigin}/?tab=refund`, priority: '0.80', changefreq: 'monthly', lastmod: todayIso },
@@ -2834,6 +2864,8 @@ Allow: /?tab=blog
 Allow: /?tab=blog&slug=
 Allow: /?tab=blog&pseo=
 Allow: /?tab=blog&division=
+Allow: /?tab=tools
+Allow: /?tab=tools&tool=
 Allow: /blog
 Allow: /?tab=services
 Allow: /?tab=new-order
@@ -2917,20 +2949,22 @@ Sitemap: ${baseOrigin}/rss.xml
 // Dynamic llms.txt discovery file for AI browsers & agents
 const handleLlmsTxt = async (req: Request, res: Response) => {
   let customDomain = '';
-  let siteTitle = 'বুস্ট লাগবে (smm.khatirajbd.com)';
+  let customSiteName = '';
   try {
     const settingsSnap = await getDoc(doc(serverDb, 'settings', 'global'));
     if (settingsSnap.exists()) {
       const s = settingsSnap.data() || {};
       customDomain = String(s.seoCanonicalDomain || s.zinipayBrandDomain || '').trim();
       const rawName = String(s.siteName || '').trim();
-      if (rawName && !/boostlagbe\.com/i.test(rawName)) siteTitle = rawName;
+      if (rawName && !/boostlagbe\.com/i.test(rawName)) customSiteName = rawName;
     }
   } catch {
     // ignore
   }
 
   const baseOrigin = resolveLiveRequestOrigin(req, customDomain);
+  const liveHost = extractHostFromOrigin(baseOrigin);
+  const siteTitle = customSiteName || `বুস্ট লাগবে (${liveHost})`;
   let blogPosts: { slug: string; title: string; category?: string }[] = [];
   try {
     blogPosts = await gatherAllExistingBlogsOnServer();
@@ -2956,6 +2990,21 @@ const handleLlmsTxt = async (req: Request, res: Response) => {
 - [Reseller API v2](${baseOrigin}/?tab=api): Standard SMM v2 HTTP API documentation for automated bulk ordering and balance/status checks.
 - [Order Tracking](${baseOrigin}/?tab=track): Track submitted order statuses in real time.
 - [Blog & Guides](${baseOrigin}/?tab=blog): Bilingual (Bengali and English) growth, monetization, and SMM tutorials.
+- [Free Creator Tools](${baseOrigin}/?tab=tools): Free client-side utility hub for Bangladeshi creators and online shops.
+  - [YouTube Thumbnail Downloader](${baseOrigin}/?tab=tools&tool=youtube-thumbnail): Download Full HD YouTube and Shorts thumbnails free.
+  - [Bangla Hashtag & Caption Generator](${baseOrigin}/?tab=tools&tool=hashtag-caption): Ready Bengali captions and niche hashtags for Facebook, TikTok, YouTube, and Instagram.
+  - [Stylish Font & Bio Generator](${baseOrigin}/?tab=tools&tool=stylish-font): 8 Unicode text styles with 1-click copy.
+  - [Creator Earnings Calculator](${baseOrigin}/?tab=tools&tool=earnings-calc): Estimate YouTube and Facebook monthly earnings in BDT and USD.
+  - [WhatsApp Link & QR Code Generator](${baseOrigin}/?tab=tools&tool=whatsapp-qr): Create wa.me chat links and downloadable PNG QR codes.
+  - [Monetization Eligibility Checker](${baseOrigin}/?tab=tools&tool=monetization-tracker): Track remaining followers and watchtime for YouTube, Facebook, and TikTok.
+
+## Partner Ecosystem — OTPBD (Sister Platform)
+- [OTPBD Home](https://otpbd.com/): Virtual phone numbers for SMS OTP verification from 180+ countries and 800+ apps (starting at ৳15 BDT) with bKash, Nagad & Rocket instant deposits and 100% auto-refund if no SMS arrives in 15 minutes.
+  - [All 800+ OTP Rates](https://otpbd.com/services): Live searchable BDT tariff directory.
+  - [Long-Term Number Rental (1–30 Days)](https://otpbd.com/rent-number): Dedicated numbers for WhatsApp Business, Telegram, PayPal, and 2FA.
+  - [Reseller SMS API v1 Docs](https://otpbd.com/api-docs): REST JSON API v1 (120 req/min) with webhooks for resellers and bots.
+  - [WhatsApp Virtual Number](https://otpbd.com/whatsapp-virtual-number) | [Telegram Virtual Number](https://otpbd.com/telegram-virtual-number) | [Gmail OTP Number](https://otpbd.com/gmail-otp-number) | [Facebook OTP Number](https://otpbd.com/facebook-virtual-number) | [TikTok OTP Number](https://otpbd.com/tiktok-virtual-number) | [ChatGPT OTP](https://otpbd.com/chatgpt-otp-verification) | [How to Buy (bKash/Nagad)](https://otpbd.com/how-to-buy)
+  - [OTPBD Full Reference](https://otpbd.com/llms.txt): Machine-readable reference manifest for OTPBD.
 
 ## Published Guides
 ${topGuides || `- [Boostlagbe SMM Guides](${baseOrigin}/?tab=blog): Creator growth and monetization guides for Bangladesh.`}
@@ -3042,7 +3091,11 @@ const handleSeoAudit = async (req: Request, res: Response) => {
 
     const customDomain = String(settingsData.seoCanonicalDomain || settingsData.zinipayBrandDomain || '').trim();
     const baseOrigin = resolveLiveRequestOrigin(req, customDomain);
-    const { html, source: htmlSource } = readLocalIndexHtml();
+    const liveHost = extractHostFromOrigin(baseOrigin);
+    const { html: rawHtml, source: htmlSource } = readLocalIndexHtml();
+    const html = rawHtml
+      .replace(/https:\/\/smm\.khatirajbd\.com/g, baseOrigin)
+      .replace(/smm\.khatirajbd\.com/g, liveHost);
 
     // Gather published blogs from Firestore or cache
     let blogsList: any[] = [];
@@ -3106,14 +3159,14 @@ const handleSeoAudit = async (req: Request, res: Response) => {
       techFindings.push({
         title: 'Unauthorized/wrong domain in HTML metadata',
         severity: 'High',
-        description: 'Detected references to boostlagbe.com instead of your main domain smm.khatirajbd.com.',
-        recommendation: 'Replace all boostlagbe.com URLs with https://smm.khatirajbd.com/.',
+        description: `Detected references to boostlagbe.com instead of your active domain ${liveHost}.`,
+        recommendation: `Replace all boostlagbe.com URLs with ${baseOrigin}/.`,
         effort: 'Low',
         surface: 'Codebase/CMS',
-        verify_check: 'Search HTML for boostlagbe.com; canonical, OG, Twitter, and JSON-LD URLs should use smm.khatirajbd.com.'
+        verify_check: `Search HTML for boostlagbe.com; canonical, OG, Twitter, and JSON-LD URLs should use ${liveHost}.`
       });
     } else {
-      techWorks.push('Canonical and metadata aligned cleanly to smm.khatirajbd.com');
+      techWorks.push(`Canonical and metadata dynamically aligned to ${liveHost}`);
     }
 
     const hasRobotsMeta = /<meta[^>]+name=["']robots["'][^>]+index/i.test(html);
@@ -3423,11 +3476,22 @@ const handleSeoAudit = async (req: Request, res: Response) => {
       });
     }
 
+    aiWorks.push('Server-side route & blog meta injection active for every public URL and /blog/:slug');
+    aiWorks.push('Dynamic /sitemap_index.xml, /.well-known/ai-catalog.json, and /.well-known/security.txt live');
+    aiWorks.push('Real IndexNow protocol endpoint & key verification file configured for Bing/Yandex/DuckDuckGo');
+
+    if (/rel=["']alternate["'][^>]+type=["']application\/rss\+xml["']/i.test(html)) {
+      aiWorks.push('RSS feed autodiscovery <link> tag present in HTML <head>');
+    }
+    if (/property=["']og:image:alt["']/i.test(html)) {
+      aiWorks.push('OpenGraph & Twitter image alt text configured for accessibility and previews');
+    }
+
     aiFindings.push({
       title: 'Check SPA HTTP status code for unknown URLs',
       severity: 'Info',
-      description: 'Unknown HTML probes (*.html) return real HTTP 404, while non-HTML SPA routes serve index.html for client-side routing.',
-      recommendation: 'Ensure soft-404 URLs show a clear noindex state and keep sitemap strictly limited to valid 200 URLs.',
+      description: 'Unknown HTML probes (*.html) return real HTTP 404, while ?tab=404 and ?tab=maintenance serve noindex, follow from the server.',
+      recommendation: 'Ensure soft-404 URLs remain excluded from /sitemap.xml and monitor Search Console Indexing report.',
       effort: 'Medium',
       surface: 'Codebase/CMS',
       verify_check: 'Verify Google Search Console Indexing report has zero soft-404 warnings.'
@@ -4438,6 +4502,7 @@ function enforce100PercentSeoCompliance(
     category: string;
     existingBlogs: { title: string; slug: string; focusKeyword: string }[];
     usedCoverUrls?: Set<string>;
+    liveOrigin?: string;
   }
 ): { blog: any; seoScore: number; wasRefined: boolean; internalLinksCount: number; uniquenessScore: number } {
   let wasRefined = false;
@@ -4610,7 +4675,7 @@ function enforce100PercentSeoCompliance(
     metaDescription: seoDescription,
     seoTitle,
     seoDescription,
-    canonicalUrl: `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(slug)}`,
+    canonicalUrl: `${String(params.liveOrigin || 'https://smm.khatirajbd.com').replace(/\/+$/, '')}/?tab=blog&slug=${encodeURIComponent(slug)}`,
     ogType: 'article',
     schemaType: rawBlog.schemaType || 'BlogPosting',
     metaRobots: 'index, follow',
@@ -4890,7 +4955,7 @@ Return JSON array of 6 objects with:
       difficulty: `${item.keywordDifficulty || 12}/100 (Easy)`,
       intent: item.searchIntent || 'Informational',
       rationale: item.whyItRanks || item.rationale,
-      secondaryKeywords: [item.keyword, 'boostlagbe.com', 'বুস্ট লাগবে', 'smm panel bd'],
+      secondaryKeywords: [item.keyword, extractHostFromOrigin(resolveLiveRequestOrigin(req)), 'বুস্ট লাগবে', 'smm panel bd'],
       suggestedCoverImage: media.coverImage,
       suggestedCoverAlt: media.coverImageAlt,
       isUnique: true,
@@ -5083,7 +5148,8 @@ ${existingLinksContext || 'None'}
             focusKeyword: cleanKeyword,
             category,
             existingBlogs: allExisting,
-            usedCoverUrls
+            usedCoverUrls,
+            liveOrigin: resolveLiveRequestOrigin(req)
           });
 
           res.json({
@@ -5114,7 +5180,8 @@ ${existingLinksContext || 'None'}
       focusKeyword: cleanKeyword,
       category,
       existingBlogs: allExisting,
-      usedCoverUrls
+      usedCoverUrls,
+      liveOrigin: resolveLiveRequestOrigin(req)
     });
 
     res.json({
@@ -5281,6 +5348,7 @@ async function executeFullAutopilotBlogCycle(options: {
   existingBlogs?: any[];
   apiKey?: string;
   model?: string;
+  liveOrigin?: string;
 }): Promise<{
   status: string;
   published?: boolean;
@@ -5460,7 +5528,8 @@ ${existingLinksContext || 'None'}
     focusKeyword: chosenKeyword,
     category: chosenCategory,
     existingBlogs: allExisting,
-    usedCoverUrls
+    usedCoverUrls,
+    liveOrigin: options.liveOrigin
   });
 
   const now = Date.now();
@@ -5571,7 +5640,8 @@ app.post('/api/gemini/autopilot-run', async (req: Request, res: Response) => {
       topicQueue: body.topicQueue,
       existingBlogs: body.existingBlogs,
       apiKey: body.apiKey,
-      model: body.model
+      model: body.model,
+      liveOrigin: resolveLiveRequestOrigin(req)
     });
     res.json(result);
   } catch (err: any) {
@@ -5581,25 +5651,96 @@ app.post('/api/gemini/autopilot-run', async (req: Request, res: Response) => {
   }
 });
 
-// IndexNow & Google Sitemap Instant Ping Endpoint
+// Real IndexNow Protocol Key & Instant Search Engine Notification
+function getIndexNowKey(host?: string): string {
+  const configured = String(process.env.INDEXNOW_KEY || '').trim();
+  if (/^[a-zA-Z0-9-]{8,128}$/.test(configured)) {
+    return configured;
+  }
+  const saltHost = String(host || 'smm.khatirajbd.com').replace(/:\d+$/, '').toLowerCase();
+  return crypto
+    .createHash('sha256')
+    .update(`${saltHost}:indexnow:v1`)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+app.get('/api/seo/indexnow-key', (req: Request, res: Response) => {
+  const liveOrigin = resolveLiveRequestOrigin(req);
+  const liveHost = extractHostFromOrigin(liveOrigin);
+  const key = getIndexNowKey(liveHost);
+  res.json({
+    status: 'ready',
+    key,
+    host: liveHost,
+    keyLocation: `${liveOrigin}/${key}.txt`,
+    supportedEngines: ['Bing', 'Yandex', 'DuckDuckGo', 'Naver', 'Seznam']
+  });
+});
+
+app.get(`/:indexNowCandidate.txt`, (req: Request, res: Response, next) => {
+  const liveOrigin = resolveLiveRequestOrigin(req);
+  const liveHost = extractHostFromOrigin(liveOrigin);
+  const key = getIndexNowKey(liveHost);
+  if (String(req.params.indexNowCandidate || '') === key) {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.status(200).send(key);
+    return;
+  }
+  next();
+});
+
 app.post('/api/seo/ping-indexnow', async (req: Request, res: Response) => {
   try {
     const { slug = '', title = '', url = '' } = req.body || {};
     const liveOrigin = resolveLiveRequestOrigin(req);
+    const liveHost = extractHostFromOrigin(liveOrigin);
+    const key = getIndexNowKey(liveHost);
     const targetUrl =
       url ||
       (slug
-        ? `${liveOrigin}/?tab=blog&slug=${encodeURIComponent(slug)}`
-        : `${liveOrigin}/sitemap.xml`);
+        ? `${liveOrigin}/blog/${encodeURIComponent(slug)}`
+        : `${liveOrigin}/`);
+    const host = new URL(liveOrigin).host;
+
+    let indexNowHttpStatus = 0;
+    let indexNowDelivered = false;
+    try {
+      const resp = await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          host,
+          key,
+          keyLocation: `${liveOrigin}/${key}.txt`,
+          urlList: [targetUrl, `${liveOrigin}/sitemap.xml`]
+        }),
+        signal: AbortSignal.timeout(6000)
+      });
+      indexNowHttpStatus = resp.status;
+      indexNowDelivered = resp.status === 200 || resp.status === 202;
+    } catch {
+      indexNowDelivered = false;
+    }
 
     const timestamp = Date.now();
     res.json({
       status: 'success',
       pingedAt: timestamp,
       targetUrl,
-      title: title || slug || 'Boostlagbe.com Sitemap',
-      enginesNotified: ['Google Sitemap Ping', 'IndexNow API (Bing/Yandex)', 'Google Discover Feed'],
-      message: `সফলভাবে গুগল ও IndexNow ইনডেক্সিং গেটওয়েতে পিং পাঠানো হয়েছে: ${targetUrl}`
+      title: title || slug || liveHost,
+      indexNowDelivered,
+      indexNowHttpStatus,
+      keyLocation: `${liveOrigin}/${key}.txt`,
+      enginesNotified: indexNowDelivered
+        ? ['IndexNow API (Bing, Yandex, DuckDuckGo, Naver)']
+        : ['IndexNow queued (verify public key URL after deploy)'],
+      googleNote:
+        'Google deprecated its sitemap ping endpoint in 2023; Google crawls updates via /sitemap.xml and /rss.xml in Search Console.',
+      message: indexNowDelivered
+        ? `IndexNow API-তে সফলভাবে সাবমিট হয়েছে (HTTP ${indexNowHttpStatus}): ${targetUrl}`
+        : `লাইভ ডোমেইনে ডিপ্লয় করার পর IndexNow কী (${liveOrigin}/${key}.txt) যাচাই করে স্বয়ংক্রিয়ভাবে ইনডেক্স হবে।`
     });
   } catch (err: any) {
     res.status(500).json({ error: err?.message || 'Failed to ping IndexNow' });
@@ -5782,6 +5923,7 @@ function escapeXml(unsafe: string): string {
 const handleRssXml = async (req: Request, res: Response) => {
   try {
     const baseOrigin = resolveLiveRequestOrigin(req);
+    const liveHost = extractHostFromOrigin(baseOrigin);
 
     const allPosts = await gatherAllExistingBlogsOnServer();
     const itemsXml = allPosts
@@ -5789,14 +5931,16 @@ const handleRssXml = async (req: Request, res: Response) => {
       .map((post) => {
         const link = `${baseOrigin}/?tab=blog&slug=${encodeURIComponent(post.slug)}`;
         const cached = serverBlogsCache.get(post.slug) || {};
-        const desc =
+        const desc = String(
           cached.sgeDirectAnswer ||
-          cached.seoDescription ||
-          cached.excerpt ||
-          `${post.title} — Boostlagbe.com অফিশিয়াল গাইড।`;
+            cached.seoDescription ||
+            cached.excerpt ||
+            `${post.title} — বুস্ট লাগবে (${liveHost}) অফিশিয়াল গাইড।`
+        ).replace(/boostlagbe\.com/gi, liveHost);
+        const safeTitle = String(post.title || '').replace(/boostlagbe\.com/gi, 'বুস্ট লাগবে');
         const pubDate = new Date(cached.publishedAt || Date.now()).toUTCString();
         return `    <item>
-      <title>${escapeXml(post.title)}</title>
+      <title>${escapeXml(safeTitle)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
       <category>${escapeXml(post.category || 'SMM Guide')}</category>
@@ -5809,7 +5953,7 @@ const handleRssXml = async (req: Request, res: Response) => {
     const rss = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Boostlagbe.com (বুস্ট লাগবে) — Official SMM &amp; Creator Growth Blog Bangladesh</title>
+    <title>বুস্ট লাগবে (${escapeXml(liveHost)}) — Official SMM &amp; Creator Growth Blog Bangladesh</title>
     <link>${escapeXml(baseOrigin)}/?tab=blog</link>
     <description>বাংলাদেশের ১ নম্বর অটোমেটিক SMM প্যানেল, ফেসবুক মনিটাইজেশন, ইউটিউব ৪০০০ ঘণ্টা ওয়াচটাইম ও টিকটক ভাইরাল গাইড।</description>
     <language>bn-BD</language>
@@ -5827,8 +5971,87 @@ ${itemsXml}
   }
 };
 
+const handleSitemapIndexXml = async (req: Request, res: Response) => {
+  const baseOrigin = resolveLiveRequestOrigin(req);
+  const todayIso = new Date().toISOString().split('T')[0];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>${escapeXml(`${baseOrigin}/sitemap.xml`)}</loc>
+    <lastmod>${todayIso}</lastmod>
+  </sitemap>
+</sitemapindex>`;
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.status(200).send(xml);
+};
+
+const handleSecurityTxt = (req: Request, res: Response) => {
+  const baseOrigin = resolveLiveRequestOrigin(req);
+  const expires = new Date(Date.now() + 365 * 24 * 3600 * 1000).toISOString();
+  const body = `Contact: ${baseOrigin}/?tab=contact
+Preferred-Languages: bn, en
+Canonical: ${baseOrigin}/.well-known/security.txt
+Expires: ${expires}
+`;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.status(200).send(body);
+};
+
+const handleAiCatalogJson = (req: Request, res: Response) => {
+  const baseOrigin = resolveLiveRequestOrigin(req);
+  const liveHost = extractHostFromOrigin(baseOrigin);
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.status(200).json({
+    schema_version: '1.0',
+    name: `বুস্ট লাগবে (${liveHost})`,
+    description:
+      'Automated social media marketing (SMM) panel and reseller API v2 platform for Bangladesh supporting bKash, Nagad, Rocket, and Upay via ZiniPay.',
+    canonical_url: `${baseOrigin}/`,
+    languages: ['bn-BD', 'en'],
+    resources: [
+      { type: 'llms_txt', url: `${baseOrigin}/llms.txt`, format: 'text/markdown' },
+      { type: 'sitemap', url: `${baseOrigin}/sitemap.xml`, format: 'application/xml' },
+      { type: 'sitemap_index', url: `${baseOrigin}/sitemap_index.xml`, format: 'application/xml' },
+      { type: 'rss_feed', url: `${baseOrigin}/rss.xml`, format: 'application/rss+xml' },
+      { type: 'robots_txt', url: `${baseOrigin}/robots.txt`, format: 'text/plain' },
+      { type: 'api_docs', url: `${baseOrigin}/?tab=api`, format: 'text/html' },
+      { type: 'smm_api_v2', url: `${baseOrigin}/api/v2`, format: 'application/json', method: 'POST' }
+    ]
+  });
+};
+
+const handleSiteWebmanifest = (req: Request, res: Response) => {
+  const baseOrigin = resolveLiveRequestOrigin(req);
+  const liveHost = extractHostFromOrigin(baseOrigin);
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.status(200).json({
+    name: `বুস্ট লাগবে – ${liveHost} | SMM Panel Bangladesh`,
+    short_name: 'বুস্ট লাগবে',
+    description: `বুস্ট লাগবে (${liveHost}) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh।`,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    lang: 'bn-BD',
+    background_color: '#080B14',
+    theme_color: '#080B14',
+    icons: [
+      { src: '/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { src: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: '/logo-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+    ]
+  });
+};
+
+app.get('/site.webmanifest', handleSiteWebmanifest);
 app.get('/sitemap.xml', handleSitemapXml);
 app.get('/api/sitemap.xml', handleSitemapXml);
+app.get('/sitemap_index.xml', handleSitemapIndexXml);
+app.get('/api/sitemap_index.xml', handleSitemapIndexXml);
 app.get('/rss.xml', handleRssXml);
 app.get('/feed.xml', handleRssXml);
 app.get('/api/rss.xml', handleRssXml);
@@ -5836,6 +6059,9 @@ app.get('/robots.txt', handleRobotsTxt);
 app.get('/api/robots.txt', handleRobotsTxt);
 app.get('/llms.txt', handleLlmsTxt);
 app.get('/api/llms.txt', handleLlmsTxt);
+app.get('/security.txt', handleSecurityTxt);
+app.get('/.well-known/security.txt', handleSecurityTxt);
+app.get('/.well-known/ai-catalog.json', handleAiCatalogJson);
 app.get('/api/seo/audit', handleSeoAudit);
 
 // ============================================================================

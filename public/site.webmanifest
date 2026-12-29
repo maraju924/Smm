@@ -1,9 +1,11 @@
 {
-  "name": "Boostlagbe.com – বুস্ট লাগবে | #1 SMM Panel Bangladesh",
-  "short_name": "Boostlagbe",
-  "description": "Boostlagbe.com (বুস্ট লাগবে) — বাংলাদেশের ১ নম্বর অটোমেটিক বিকাশ ও নগদ SMM Panel।",
+  "name": "বুস্ট লাগবে – smm.khatirajbd.com | SMM Panel Bangladesh",
+  "short_name": "বুস্ট লাগবে",
+  "description": "বুস্ট লাগবে (smm.khatirajbd.com) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh।",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "lang": "bn-BD",
   "background_color": "#080B14",
   "theme_color": "#080B14",
   "icons": [

@@ -19,7 +19,7 @@ import {
   completeZiniPaySandboxSession,
   verifyAndCreditZiniPayInvoice
 } from '../../services/db';
-import { BRAND_LOGO_URL } from '../../data/seedServices';
+import { BRAND_LOGO_URL, getLiveSiteHost } from '../../data/seedServices';
 
 interface AddFundsViewProps {
   payments: SMMPayment[];
@@ -463,7 +463,7 @@ export const AddFundsView: React.FC<AddFundsViewProps> = ({
               <div className="flex items-center gap-3">
                 <img
                   src={BRAND_LOGO_URL}
-                  alt="Boostlagbe.com"
+                  alt={siteSettings.siteName && !/boostlagbe\.com/i.test(siteSettings.siteName) ? siteSettings.siteName : getLiveSiteHost(siteSettings)}
                   className="w-10 h-10 rounded-xl object-contain bg-[#090D16] border border-white/10 p-0.5"
                 />
                 <div>
@@ -471,7 +471,7 @@ export const AddFundsView: React.FC<AddFundsViewProps> = ({
                     {t('নিরাপদ অনলাইন পেমেন্ট', 'Secure Mobile Payment')}
                   </h4>
                   <p className="text-[11px] text-slate-400">
-                    Boostlagbe.com • {t('অটোমেটিক ওয়ালেট রিচার্জ', 'Instant Top-Up')}
+                    {getLiveSiteHost(siteSettings)} • {t('অটোমেটিক ওয়ালেট রিচার্জ', 'Instant Top-Up')}
                   </p>
                 </div>
               </div>
@@ -492,7 +492,7 @@ export const AddFundsView: React.FC<AddFundsViewProps> = ({
                     {t('পরিশোধযোগ্য পরিমাণ', 'Payable Amount')}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    {siteSettings.siteName || 'Boostlagbe.com'}
+                    {siteSettings.siteName && !/boostlagbe\.com/i.test(siteSettings.siteName) ? siteSettings.siteName : getLiveSiteHost(siteSettings)}
                   </div>
                 </div>
                 <div className="text-2xl font-extrabold text-emerald-400 font-mono tabular-nums">

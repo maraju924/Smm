@@ -30,7 +30,7 @@ export function getNotificationConfigStatus() {
     },
     email: {
       configured: resendKey,
-      fromAddress: process.env.RESEND_FROM_EMAIL || 'Boostlagbe <no-reply@boostlagbe.com>',
+      fromAddress: process.env.RESEND_FROM_EMAIL?.trim() || 'বুস্ট লাগবে <no-reply@smm.khatirajbd.com>',
     },
   };
 }
@@ -81,7 +81,9 @@ export function renderBrandedEmailHtml(params: {
   ctaLabel?: string;
   ctaUrl?: string;
   footerNote?: string;
+  brandName?: string;
 }): string {
+  const brand = String(params.brandName || process.env.SITE_BRAND_NAME || 'বুস্ট লাগবে').trim();
   const ctaBlock =
     params.ctaLabel && params.ctaUrl
       ? `<p style="margin:24px 0 0 0;">
@@ -97,7 +99,7 @@ export function renderBrandedEmailHtml(params: {
 <body style="margin:0;padding:24px;background:#0b1020;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e2e8f0;">
   <div style="max-width:560px;margin:0 auto;background:#111827;border:1px solid #1f2937;border-radius:16px;overflow:hidden;">
     <div style="padding:20px 24px;background:linear-gradient(135deg,#312e81,#0f172a);border-bottom:1px solid #1f2937;">
-      <strong style="font-size:18px;color:#ffffff;letter-spacing:-0.01em;">Boostlagbe.com</strong>
+      <strong style="font-size:18px;color:#ffffff;letter-spacing:-0.01em;">${escapeHtml(brand)}</strong>
       <span style="display:block;font-size:12px;color:#94a3b8;margin-top:2px;">Automated SMM Panel Bangladesh</span>
     </div>
     <div style="padding:24px;">
@@ -106,7 +108,7 @@ export function renderBrandedEmailHtml(params: {
       ${ctaBlock}
     </div>
     <div style="padding:16px 24px;background:#0f172a;border-top:1px solid #1f2937;font-size:12px;color:#64748b;">
-      ${escapeHtml(params.footerNote || 'এই ইমেইলটি Boostlagbe.com থেকে স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে।')}
+      ${escapeHtml(params.footerNote || `এই ইমেইলটি ${brand} থেকে স্বয়ংক্রিয়ভাবে পাঠানো হয়েছে।`)}
     </div>
   </div>
 </body>
@@ -122,7 +124,7 @@ export async function sendEmailNotification(params: {
   ctaUrl?: string;
 }): Promise<NotificationResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'Boostlagbe <no-reply@boostlagbe.com>';
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'বুস্ট লাগবে <no-reply@smm.khatirajbd.com>';
 
   if (!apiKey) {
     return { sent: false, channel: 'email', reason: 'RESEND_API_KEY not configured' };

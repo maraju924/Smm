@@ -20,7 +20,7 @@ import {
   SMMBlogTopicRequest,
   SMMService
 } from '../types';
-import { INITIAL_SEO_BLOG_POSTS } from '../data/seedServices';
+import { INITIAL_SEO_BLOG_POSTS, getLiveSiteOrigin, getLiveSiteHost } from '../data/seedServices';
 import { sanitizeForFirestore, safeParseJsonResponse, diversifyDuplicateBlogsList } from './db';
 
 let cachedBlogsList: SMMBlogPost[] = [...INITIAL_SEO_BLOG_POSTS];
@@ -184,7 +184,8 @@ export function checkBlogDuplicateAndUniqueness(
       };
     }
 
-    if (cFocus && cFocus !== 'boostlagbe.com' && pFocus === cFocus) {
+    const liveHostLower = getLiveSiteHost().toLowerCase();
+    if (cFocus && cFocus !== liveHostLower && cFocus !== 'boostlagbe.com' && pFocus === cFocus) {
       return {
         isUnique: false,
         uniquenessScore: 30,
@@ -293,7 +294,7 @@ export function computeSeoScoreForBlogPost(post: Partial<SMMBlogPost>): {
   const hasRichWordCount = wordCount >= 300;
   const hasInternalLinks =
     rawHtml.includes('?tab=') ||
-    rawHtml.includes('boostlagbe.com') ||
+    rawHtml.includes(getLiveSiteHost()) ||
     rawHtml.includes('href="/');
   const hasCoverAndAlt = Boolean(post.coverImage?.trim()) && Boolean(post.coverImageAlt?.trim());
   const hasFaqSchema = Array.isArray(post.faqItems) && post.faqItems.length >= 2;
@@ -1382,8 +1383,8 @@ export function generate60sReelsScriptFromBlog(post: SMMBlogPost): {
   return {
     hook0to5s: `🎬 [0–5 সেকেন্ড হুক]: আপনি কি ২০২৬ সালে এসেও "${post.focusKeyword}" নিয়ে চিন্তিত? মাত্র ৬০ সেকেন্ডে জেনে নিন কীভাবে পাসওয়ার্ড ছাড়াই বিকাশ ও নগদে আপনার ${post.category} পেজ বা চ্যানেল ১০ গুণ দ্রুত গ্রো করবেন!`,
     body5to45s: takeaways.slice(0, 3).map((pt, i) => `📌 ধাপ ${i + 1}: ${pt}`),
-    cta45to60s: `🚀 [45–60 সেকেন্ড CTA]: আজই মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট অটো ডেলিভারি পেতে ভিজিট করুন smm.khatirajbd.com! বায়ো বা প্রথম কমেন্টে সম্পূর্ণ গাইডের লিংক দেওয়া আছে।`,
-    captionWithHashtags: `${post.title} 🔥\n\nসম্পূর্ণ গাইড পড়ুন: https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(
+    cta45to60s: `🚀 [45–60 সেকেন্ড CTA]: আজই মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট অটো ডেলিভারি পেতে ভিজিট করুন ${getLiveSiteHost()}! বায়ো বা প্রথম কমেন্টে সম্পূর্ণ গাইডের লিংক দেওয়া আছে।`,
+    captionWithHashtags: `${post.title} 🔥\n\nসম্পূর্ণ গাইড পড়ুন: ${getLiveSiteOrigin()}/?tab=blog&slug=${encodeURIComponent(
       post.slug
     )}\n\n${(post.viralHashtags || ['#Boostlagbe', '#SMMPanelBD', '#ContentCreatorBD']).join(' ')}`
   };
@@ -1659,7 +1660,7 @@ export function exportAllBlogsToJsonOrCsv(
     b.nGramSimilarityPercent ?? 4,
     b.views || 120,
     b.status,
-    `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(b.slug)}`
+    `${getLiveSiteOrigin()}/?tab=blog&slug=${encodeURIComponent(b.slug)}`
   ]);
   const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });

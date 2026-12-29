@@ -505,7 +505,7 @@ export const AdminSystemCenter: React.FC<AdminSystemCenterProps> = ({
                 type="email"
                 value={testEmailTo}
                 onChange={(e) => setTestEmailTo(e.target.value)}
-                placeholder="admin@boostlagbe.com"
+                placeholder={`admin@${typeof window !== 'undefined' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' ? window.location.hostname : 'yourdomain.com'}`}
                 className={`flex-1 px-3 py-1.5 rounded-lg border text-xs outline-none ${cardClass}`}
               />
               <button

@@ -1,5 +1,5 @@
-/* Boostlagbe.com PWA Service Worker v1 */
-const CACHE_NAME = 'boostlagbe-static-v1';
+/* Dynamic SMM Panel PWA Service Worker v2 */
+const CACHE_NAME = 'smm-panel-static-v2';
 const CORE_ASSETS = [
   '/',
   '/site.webmanifest',
@@ -36,12 +36,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API calls, webhooks, sitemaps, or auth endpoints
+  // Never cache API calls, webhooks, sitemaps, crawler discovery files, or auth endpoints
   if (
     url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/.well-known/') ||
     url.pathname === '/sitemap.xml' ||
+    url.pathname === '/sitemap_index.xml' ||
     url.pathname === '/rss.xml' ||
-    url.pathname === '/robots.txt'
+    url.pathname === '/feed.xml' ||
+    url.pathname === '/robots.txt' ||
+    url.pathname === '/llms.txt'
   ) {
     return;
   }

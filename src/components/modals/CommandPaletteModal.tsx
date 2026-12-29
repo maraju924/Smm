@@ -14,7 +14,8 @@ import {
   Gift,
   Sparkles,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  Wrench
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SMMService, SMMOrder } from '../../types';
@@ -70,6 +71,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       { id: 'affiliates', label: language === 'bn' ? 'প্রোমো কোড ও অ্যাফিলিয়েট' : 'Promo Codes & Affiliates', sub: 'Redeem & Partner Earnings', icon: Gift },
       { id: 'tickets', label: language === 'bn' ? 'সাপোর্ট টিকিট ডেস্ক' : 'Support Tickets', sub: '24/7 Assistance', icon: MessageSquare },
       { id: 'api-docs', label: language === 'bn' ? 'ডেভেলপার API v2 স্টুডিও' : 'Developer REST API v2', sub: 'Sandbox & SDKs', icon: Code2 },
+      { id: 'tools', label: language === 'bn' ? 'ফ্রি ক্রিয়েটর টুলস হাব' : 'Free Creator Tools', sub: 'Thumbnails, Tags, Fonts, QR & Calc', icon: Wrench },
       { id: 'profile', label: language === 'bn' ? 'প্রোফাইল ও সিকিউরিটি সেটিংস' : 'Profile & Security Settings', sub: 'Preferences & API Key', icon: User }
     ];
     if (isAdmin) {
