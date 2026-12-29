@@ -1,14 +1,12 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import app, {
-  ServerApiTrafficLog,
+  type ServerApiTrafficLog,
   getServerGoogleVerificationToken,
-  resolveLiveRequestOrigin,
-  getServerBlogMetaBySlug,
-} from './api/index';
-import { injectBlogMetaIntoHtml } from './api/lib/seoMeta';
+  resolveLiveRequestOrigin
+} from './api/index.ts';
 
 export type { ServerApiTrafficLog };
 export { app };
@@ -24,7 +22,7 @@ function injectVerificationAndLiveDomainIntoHtml(
 ): string {
   let html = rawHtml;
   if (liveOrigin) {
-    html = html.replace(/https:\/\/boostlagbe\.com/g, liveOrigin.replace(/\/+$/, ''));
+    html = html.replace(/https:\/\/smm\.khatirajbd\.com/g, liveOrigin.replace(/\/+$/, ''));
   }
   if (!token) return html;
   const safeToken = token.replace(/["'<>]/g, '');
@@ -38,25 +36,6 @@ function injectVerificationAndLiveDomainIntoHtml(
   return html.replace('<head>', `<head>\n    ${metaTag}`);
 }
 
-async function applyHtmlTransforms(req: Request, rawHtml: string): Promise<string> {
-  const token = await getServerGoogleVerificationToken();
-  const liveOrigin = resolveLiveRequestOrigin(req);
-  let html = injectVerificationAndLiveDomainIntoHtml(rawHtml, liveOrigin, token);
-
-  const blogMatch = req.path.match(/^\/blog\/([^/]+)\/?$/i);
-  if (blogMatch && blogMatch[1]) {
-    const slug = decodeURIComponent(blogMatch[1]);
-    const blogMeta = await getServerBlogMetaBySlug(slug);
-    if (blogMeta) {
-      html = injectBlogMetaIntoHtml(html, liveOrigin, {
-        ...blogMeta,
-        imageUrl: blogMeta.coverImage,
-      });
-    }
-  }
-  return html;
-}
-
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -65,18 +44,20 @@ async function startServer() {
       appType: 'spa'
     });
 
-    // Intercept root and /blog/:slug HTML requests in dev/preview for live domain, GSC & blog SSR meta injection
+    // Intercept root HTML requests in dev/preview to inject server-side Live Domain & Google Search Console meta tag
     app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (
         req.method === 'GET' &&
-        (req.path === '/' || req.path === '/index.html' || /^\/blog\/[^/]+\/?$/i.test(req.path)) &&
+        (req.path === '/' || req.path === '/index.html') &&
         !req.path.startsWith('/api/')
       ) {
         try {
+          const token = await getServerGoogleVerificationToken();
+          const liveOrigin = resolveLiveRequestOrigin(req);
           const templatePath = path.join(__dirname, 'index.html');
           let template = fs.readFileSync(templatePath, 'utf-8');
           template = await vite.transformIndexHtml(req.originalUrl, template);
-          template = await applyHtmlTransforms(req, template);
+          template = injectVerificationAndLiveDomainIntoHtml(template, liveOrigin, token);
           res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(template);
           return;
         } catch {
@@ -93,9 +74,11 @@ async function startServer() {
     app.get('*', async (req: Request, res: Response) => {
       const indexPath = path.join(distPath, 'index.html');
       try {
+        const token = await getServerGoogleVerificationToken();
+        const liveOrigin = resolveLiveRequestOrigin(req);
         if (fs.existsSync(indexPath)) {
           const rawHtml = fs.readFileSync(indexPath, 'utf-8');
-          const injected = await applyHtmlTransforms(req, rawHtml);
+          const injected = injectVerificationAndLiveDomainIntoHtml(rawHtml, liveOrigin, token);
           res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(injected);
           return;
         }
@@ -107,7 +90,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[Boostlagbe Server] Full-Stack Express + Firestore Server running on http://0.0.0.0:${PORT}`);
+    console.log(`[AmarTrend Server] Full-Stack Express + Firestore Server running on http://0.0.0.0:${PORT}`);
   });
 }
 

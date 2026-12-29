@@ -1,4 +1,4 @@
-import { validateUpstreamUrl } from './security';
+import { validateUpstreamUrl } from './security.ts';
 
 export type SupportedGatewayId = 'zinipay' | 'uddoktapay' | 'sslcommerz' | 'usdt_manual';
 

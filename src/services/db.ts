@@ -2992,6 +2992,15 @@ export function subscribeSiteSettings(
           ? existingKw
           : DEFAULT_SITE_SETTINGS.seoKeywords;
 
+        const normalizedCanonicalDomain =
+          raw.seoCanonicalDomain && !/boostlagbe\.com/i.test(raw.seoCanonicalDomain)
+            ? raw.seoCanonicalDomain
+            : 'https://smm.khatirajbd.com';
+        const normalizedBrandDomain =
+          raw.zinipayBrandDomain && !/boostlagbe\.com/i.test(raw.zinipayBrandDomain)
+            ? raw.zinipayBrandDomain
+            : 'https://smm.khatirajbd.com';
+
         cachedGlobalSettings = {
           ...DEFAULT_SITE_SETTINGS,
           ...raw,
@@ -2999,6 +3008,8 @@ export function subscribeSiteSettings(
           seoTitle: normalizedSeoTitle,
           seoDescription: normalizedSeoDesc,
           seoKeywords: normalizedKeywords,
+          seoCanonicalDomain: normalizedCanonicalDomain,
+          zinipayBrandDomain: normalizedBrandDomain,
           seoOgImage: raw.seoOgImage || DEFAULT_SITE_SETTINGS.seoOgImage,
           ...(cachedGlobalSettings.updatedAt > (raw?.updatedAt || 0)
             ? cachedGlobalSettings

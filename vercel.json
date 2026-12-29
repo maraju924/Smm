@@ -1,28 +1,5 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron/sync-services",
-      "schedule": "0 4 * * *"
-    }
-  ],
   "headers": [
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
-      ]
-    },
-    {
-      "source": "/sw.js",
-      "headers": [
-        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, max-age=0" }
-      ]
-    },
     {
       "source": "/robots.txt",
       "headers": [
@@ -45,6 +22,13 @@
       ]
     },
     {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" }
+      ]
+    },
+    {
       "source": "/favicon.ico",
       "headers": [
         { "key": "Content-Type", "value": "image/x-icon" },
@@ -52,7 +36,7 @@
       ]
     },
     {
-      "source": "/(favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png|brand-logo\\.png)",
+      "source": "/(favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png)",
       "headers": [
         { "key": "Content-Type", "value": "image/png" },
         { "key": "Cache-Control", "value": "public, max-age=86400, must-revalidate" }
@@ -70,9 +54,9 @@
     { "source": "/robots.txt", "destination": "/api/index" },
     { "source": "/rss.xml", "destination": "/api/index" },
     { "source": "/feed.xml", "destination": "/api/index" },
-    { "source": "/blog/:slug", "destination": "/api/index" },
+    { "source": "/llms.txt", "destination": "/api/index" },
     { "source": "/((?!index\\.html$)[^/]+\\.html)", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/((?!api/|assets/|sw\\.js|favicon\\.ico|favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png|brand-logo\\.png|site\\.webmanifest|robots\\.txt|sitemap\\.xml|rss\\.xml|feed\\.xml|[^/]+\\.html).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|favicon\\.ico|favicon-.*\\.png|apple-touch-icon\\.png|logo-512x512\\.png|site\\.webmanifest|robots\\.txt|sitemap\\.xml|rss\\.xml|feed\\.xml|llms\\.txt|[^/]+\\.html).*)", "destination": "/index.html" }
   ]
 }

@@ -58,11 +58,11 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
 
     const baseTitle =
       siteSettings.seoTitle?.trim() ||
-      `Boostlagbe.com – বুস্ট লাগবে | #1 Cheapest bKash Nagad SMM Panel Bangladesh (বুস্টলাগবে ডট কম)`;
+      `বুস্ট লাগবে | bKash Nagad SMM Panel BD – smm.khatirajbd.com`;
 
     const baseDescription =
       siteSettings.seoDescription?.trim() ||
-      'Boostlagbe.com (বুস্ট লাগবে / বুস্টলাগবে ডট কম) — বাংলাদেশের ১ নম্বর ও সবচেয়ে কম দামে অটোমেটিক SMM Panel। বিকাশ ও নগদে তাৎক্ষণিক ডিপোজিট করে Facebook Page Monetization, 60k Watchtime, Non-Drop Followers, YouTube 4000h Watchtime ও TikTok Views নিন। Boost Lagbe BD।';
+      'বুস্ট লাগবে (smm.khatirajbd.com) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh। Facebook, YouTube, TikTok ও Instagram বুস্ট ও API v2।';
 
     let keywords = siteSettings.seoKeywords?.trim() || DEFAULT_BD_SEO_KEYWORDS_STRING;
 
@@ -458,13 +458,17 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
               '@type': 'SpeakableSpecification',
               cssSelector: ['h1', '[itemprop="abstract"]', '[itemprop="description"]']
             },
-            aggregateRating: {
-              '@type': 'AggregateRating',
-              ratingValue: String(activeBlogPost.ratingValue || 4.9),
-              bestRating: '5',
-              worstRating: '1',
-              ratingCount: String(activeBlogPost.ratingCount || 68)
-            }
+            ...(activeBlogPost.ratingCount && Number(activeBlogPost.ratingCount) > 0 && activeBlogPost.ratingValue
+              ? {
+                  aggregateRating: {
+                    '@type': 'AggregateRating',
+                    ratingValue: String(activeBlogPost.ratingValue),
+                    bestRating: '5',
+                    worstRating: '1',
+                    ratingCount: String(activeBlogPost.ratingCount)
+                  }
+                }
+              : {})
           },
           ...(activeBlogPost.howToSteps && activeBlogPost.howToSteps.length > 0
             ? [
@@ -536,11 +540,9 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             'বুস্ট লাগবে',
             'বুস্ট লাগবে ডট কম',
             'বুস্টলাগবে ডট কম',
-            'boostlagbe.com',
+            'smm.khatirajbd.com',
             'boost lagbe',
             'boost lagobe',
-            'boost lagbe.com',
-            'boostlagobe.com',
             BD_MAIN_SEO_KEYWORD
           ],
           url: `${baseOrigin}/`,
@@ -558,12 +560,6 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             lowPrice: String(lowPrice),
             highPrice: String(highPrice),
             offerCount: String(Math.max(activeServices.length, 50))
-          },
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: '4.9',
-            bestRating: '5',
-            ratingCount: '1480'
           }
         },
         {
@@ -574,7 +570,7 @@ export const SeoHeadManager: React.FC<SeoHeadManagerProps> = ({
             'বুস্টলাগবে',
             'বুস্ট লাগবে',
             'বুস্ট লাগবে ডট কম',
-            'boostlagbe.com',
+            'smm.khatirajbd.com',
             'boost lagbe',
             'boost lagobe'
           ],

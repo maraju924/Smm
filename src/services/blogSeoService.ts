@@ -1382,8 +1382,8 @@ export function generate60sReelsScriptFromBlog(post: SMMBlogPost): {
   return {
     hook0to5s: `🎬 [0–5 সেকেন্ড হুক]: আপনি কি ২০২৬ সালে এসেও "${post.focusKeyword}" নিয়ে চিন্তিত? মাত্র ৬০ সেকেন্ডে জেনে নিন কীভাবে পাসওয়ার্ড ছাড়াই বিকাশ ও নগদে আপনার ${post.category} পেজ বা চ্যানেল ১০ গুণ দ্রুত গ্রো করবেন!`,
     body5to45s: takeaways.slice(0, 3).map((pt, i) => `📌 ধাপ ${i + 1}: ${pt}`),
-    cta45to60s: `🚀 [45–60 সেকেন্ড CTA]: আজই মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট অটো ডেলিভারি পেতে ভিজিট করুন Boostlagbe.com! বায়ো বা প্রথম কমেন্টে সম্পূর্ণ গাইডের লিংক দেওয়া আছে।`,
-    captionWithHashtags: `${post.title} 🔥\n\nসম্পূর্ণ গাইড পড়ুন: https://boostlagbe.com/?tab=blog&slug=${encodeURIComponent(
+    cta45to60s: `🚀 [45–60 সেকেন্ড CTA]: আজই মাত্র ২০ টাকা থেকে ইনস্ট্যান্ট অটো ডেলিভারি পেতে ভিজিট করুন smm.khatirajbd.com! বায়ো বা প্রথম কমেন্টে সম্পূর্ণ গাইডের লিংক দেওয়া আছে।`,
+    captionWithHashtags: `${post.title} 🔥\n\nসম্পূর্ণ গাইড পড়ুন: https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(
       post.slug
     )}\n\n${(post.viralHashtags || ['#Boostlagbe', '#SMMPanelBD', '#ContentCreatorBD']).join(' ')}`
   };
@@ -1659,7 +1659,7 @@ export function exportAllBlogsToJsonOrCsv(
     b.nGramSimilarityPercent ?? 4,
     b.views || 120,
     b.status,
-    `https://boostlagbe.com/?tab=blog&slug=${encodeURIComponent(b.slug)}`
+    `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(b.slug)}`
   ]);
   const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });

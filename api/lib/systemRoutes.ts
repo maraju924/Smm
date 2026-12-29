@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import {
   generateTotpSecret,
   verifyTotpToken,
@@ -6,7 +6,7 @@ import {
   generateRecoveryCodes,
   hashSecretValue,
   validateUpstreamUrl,
-} from './security';
+} from './security.ts';
 import {
   isFirebaseAdminConfigured,
   getFirebaseAdmin,
@@ -15,21 +15,21 @@ import {
   verifyBearerToken,
   writeAuditLog,
   listAuditLogs,
-} from './firebaseAdmin';
+} from './firebaseAdmin.ts';
 import {
   getNotificationConfigStatus,
   sendTelegramAlert,
   sendEmailNotification,
   notifyAdminLowBalance,
-} from './notifications';
+} from './notifications.ts';
 import {
   getPaymentGatewaysStatus,
   createUddoktaPayCheckout,
   verifyUddoktaPayInvoice,
   createSslCommerzSession,
-} from './payments';
-import { detectStuckOrders, isUpstreamServiceHealthy } from '../../src/utils/watchdog';
-import { calculateOrderRefundAmount, calculateMarkedUpBdtRate } from '../../src/utils/pricing';
+} from './payments.ts';
+import { detectStuckOrders, isUpstreamServiceHealthy } from '../../src/utils/watchdog.ts';
+import { calculateOrderRefundAmount, calculateMarkedUpBdtRate } from '../../src/utils/pricing.ts';
 
 interface StoredTwoFactorRecord {
   enabled: boolean;
@@ -359,7 +359,7 @@ export function createSystemRouter(deps: {
       bodyHtml:
         '<p>আপনার Resend ইমেইল সার্ভিস সঠিকভাবে কনফিগার করা হয়েছে। ডিপোজিট রসিদ, রিফান্ড ও সিকিউরিটি অ্যালার্ট এই সিস্টেম দিয়ে পাঠানো হবে।</p>',
       ctaLabel: 'ড্যাশবোর্ডে যান',
-      ctaUrl: 'https://boostlagbe.com',
+      ctaUrl: 'https://smm.khatirajbd.com',
     });
     res.status(result.sent ? 200 : 400).json({ status: result.sent ? 'success' : 'error', result });
   });
@@ -375,10 +375,10 @@ export function createSystemRouter(deps: {
       return;
     }
     const settings = await loadGlobalSettings(deps.fallbackDb);
-    const origin = `${req.protocol}://${req.get('host') || 'boostlagbe.com'}`;
+    const origin = `${req.protocol}://${req.get('host') || 'smm.khatirajbd.com'}`;
     const result = await createUddoktaPayCheckout({
       fullName: String(fullName || 'Boostlagbe User'),
-      email: String(email || 'user@boostlagbe.com'),
+      email: String(email || 'user@smm.khatirajbd.com'),
       amount: numAmount,
       redirectUrl: String(redirectUrl || `${origin}/?tab=add-funds&gateway=uddoktapay&status=success`),
       cancelUrl: String(cancelUrl || `${origin}/?tab=add-funds&gateway=uddoktapay&status=cancel`),
@@ -415,13 +415,13 @@ export function createSystemRouter(deps: {
       res.status(400).json({ error: 'Minimum deposit amount is 10 BDT' });
       return;
     }
-    const origin = `${req.protocol}://${req.get('host') || 'boostlagbe.com'}`;
+    const origin = `${req.protocol}://${req.get('host') || 'smm.khatirajbd.com'}`;
     const tranId = `BL${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
     const result = await createSslCommerzSession({
       tranId,
       amount: numAmount,
       customerName: String(fullName || 'Boostlagbe User'),
-      customerEmail: String(email || 'user@boostlagbe.com'),
+      customerEmail: String(email || 'user@smm.khatirajbd.com'),
       customerPhone: String(phone || '01700000000'),
       successUrl: `${origin}/?tab=add-funds&gateway=sslcommerz&status=success`,
       failUrl: `${origin}/?tab=add-funds&gateway=sslcommerz&status=fail`,

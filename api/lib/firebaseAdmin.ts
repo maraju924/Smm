@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { safeCompareStrings, getClientIp } from './security';
+import { safeCompareStrings, getClientIp } from './security.ts';
 
 export interface AuditLogRecord {
   id: string;

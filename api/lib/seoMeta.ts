@@ -28,9 +28,9 @@ export function injectBlogMetaIntoHtml(
   liveOrigin: string,
   blog: BlogSeoSnapshot
 ): string {
-  const origin = (liveOrigin || 'https://boostlagbe.com').replace(/\/+$/, '');
+  const origin = (liveOrigin || 'https://smm.khatirajbd.com').replace(/\/+$/, '');
   const canonicalUrl = `${origin}/blog/${encodeURIComponent(blog.slug)}`;
-  const safeTitle = `${blog.title} | Boostlagbe.com`;
+  const safeTitle = `${blog.title} | বুস্ট লাগবে`;
   const safeDesc = (blog.description || blog.title).slice(0, 160);
   const safeImage = blog.imageUrl && /^https?:\/\//i.test(blog.imageUrl)
     ? blog.imageUrl
@@ -91,11 +91,11 @@ export function injectBlogMetaIntoHtml(
     },
     author: {
       '@type': 'Organization',
-      name: blog.author || 'Boostlagbe.com Editorial Team',
+      name: blog.author || 'বুস্ট লাগবে Editorial Team',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Boostlagbe.com',
+      name: 'বুস্ট লাগবে (smm.khatirajbd.com)',
       logo: {
         '@type': 'ImageObject',
         url: `${origin}/logo-512x512.png`,

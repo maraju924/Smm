@@ -68,6 +68,7 @@ import {
   getCommunityTopicRequests
 } from '../../services/blogSeoService';
 import { saveSiteSettings } from '../../services/db';
+import { AdminSeoAuditPanel } from './AdminSeoAuditPanel';
 
 interface AdminBlogManagerProps {
   blogs: SMMBlogPost[];
@@ -106,7 +107,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
 }) => {
   const [mode, setMode] = useState<'list' | 'editor'>('list');
   const [activeSubTab, setActiveSubTab] = useState<
-    'posts' | 'autopilot' | 'keywords' | 'radar' | 'logs'
+    'posts' | 'autopilot' | 'keywords' | 'radar' | 'logs' | 'audit'
   >('posts');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -737,7 +738,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
       seoDescription: resolvedMetaDesc,
       canonicalUrl:
         canonicalUrl.trim() ||
-        `https://boostlagbe.com/?tab=blog&slug=${encodeURIComponent(finalSlug)}`,
+        `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(finalSlug)}`,
       ogType: 'article',
       schemaType,
       metaRobots,
@@ -1063,7 +1064,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
            SUB-NAVIGATION TABS FOR BLOG CMS & AUTOPILOT
            ========================================== */
         <div className="space-y-5">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
             <button
               type="button"
               onClick={() => setActiveSubTab('posts')}
@@ -1137,7 +1138,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
             <button
               type="button"
               onClick={() => setActiveSubTab('logs')}
-              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all col-span-2 sm:col-span-1 ${
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
                 activeSubTab === 'logs'
                   ? 'bg-indigo-600 text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1145,6 +1146,19 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
             >
               <Activity className="w-4 h-4" />
               <span>ইনডেক্সিং লগ ({autopilotLogs.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('audit')}
+              className={`py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                activeSubTab === 'audit'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>SEO ও GEO অডিট</span>
             </button>
           </div>
 
@@ -2089,6 +2103,8 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
               </div>
             </div>
           )}
+
+          {activeSubTab === 'audit' && <AdminSeoAuditPanel />}
         </div>
       ) : (
         /* ==========================================
@@ -2925,7 +2941,7 @@ export const AdminBlogManager: React.FC<AdminBlogManagerProps> = ({
                       Boostlagbe.com
                     </span>
                     <span className="text-[11px] text-slate-500 block truncate max-w-[230px]">
-                      {typeof window !== 'undefined' ? window.location.origin : 'https://boostlagbe.com'} › blog › {slug || 'seo-guide'}
+                      {typeof window !== 'undefined' ? window.location.origin : 'https://smm.khatirajbd.com'} › blog › {slug || 'seo-guide'}
                     </span>
                   </div>
                 </div>

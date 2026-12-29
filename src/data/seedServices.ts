@@ -13,13 +13,11 @@ export const BD_SUB_SEO_KEYWORDS: string[] = [
   'বুস্ট লাগবে',
   'বুস্ট লাগবে ডট কম',
   'বুস্টলাগবে ডট কম',
-  'boostlagbe.com',
+  'smm.khatirajbd.com',
   'boost lagbe',
-  'boost lagbe.com',
   'boost lagobe',
-  'boostlagobe.com',
   'boost lagbe bd',
-  'boostlagbe smm panel',
+  'khatirajbd smm panel',
   'ফেসবুক বুস্ট লাগবে',
   'টিকটক ও ইউটিউব বুস্ট লাগবে',
   'বিকাশ ও নগদে বুস্ট লাগবে',
@@ -50,14 +48,14 @@ export function getLiveSiteOrigin(siteSettings?: SiteSettings): string {
     }
   }
   const configured = (siteSettings?.seoCanonicalDomain || siteSettings?.zinipayBrandDomain || '').trim();
-  if (configured) {
+  if (configured && !/boostlagbe\.com/i.test(configured)) {
     const normalized = configured.startsWith('http') ? configured : `https://${configured}`;
     return normalized.replace(/\/+$/, '');
   }
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin.replace(/\/+$/, '');
   }
-  return 'https://boostlagbe.com';
+  return 'https://smm.khatirajbd.com';
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -86,9 +84,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   zinipayAutoVerifyTrx: true,
   zinipayFeePassToUser: false,
   zinipayFeePercent: 0,
-  seoTitle: 'Boostlagbe.com (বুস্ট লাগবে) – #1 bKash Nagad SMM Panel Bangladesh',
+  seoTitle: 'বুস্ট লাগবে | bKash Nagad SMM Panel BD – smm.khatirajbd.com',
   seoDescription:
-    'Boostlagbe.com (বুস্টলাগবে / বুস্ট লাগবে ডট কম) — বাংলাদেশের ১ নম্বর ও সবচেয়ে কম দামে অটোমেটিক SMM Panel। বিকাশ ও নগদে তাৎক্ষণিক ডিপোজিট করে Facebook Page Monetization, 60k Watchtime, Non-Drop Followers, YouTube 4000h Watchtime ও TikTok Views নিন।',
+    'বুস্ট লাগবে (smm.khatirajbd.com) — বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট সহ অটোমেটিক SMM Panel Bangladesh। Facebook, YouTube, TikTok ও Instagram বুস্ট ও API v2।',
   seoKeywords: DEFAULT_BD_SEO_KEYWORDS_STRING,
   seoCanonicalDomain: typeof window !== 'undefined' ? window.location.origin : '',
   googleSiteVerification: 'w7Ug6xh6chsouuQ8WzhrdMJ1KvTELUYnYZBG1KAJJrE',
@@ -183,7 +181,7 @@ export const INITIAL_SEO_BLOG_POSTS: SMMBlogPost[] = [
     seoTitle: 'Boostlagbe.com (বুস্ট লাগবে) – #1 Automatic SMM Panel Bangladesh',
     seoDescription:
       'Boostlagbe.com (বুস্ট লাগবে ডট কম) কেন বাংলাদেশের ১ নম্বর অটোমেটিক SMM Panel? বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট করে Facebook 60k Watchtime ও YouTube 4000h নিন।',
-    canonicalUrl: 'https://boostlagbe.com/?tab=blog&slug=boostlagbe-best-automatic-smm-panel-bangladesh',
+    canonicalUrl: 'https://smm.khatirajbd.com/?tab=blog&slug=boostlagbe-best-automatic-smm-panel-bangladesh',
     englishSummary:
       'Boostlagbe.com (বুস্ট লাগবে) is Bangladesh’s #1 Automated SMM Panel offering instant bKash, Nagad, Rocket, and Upay wallet deposits. Creators, F-Commerce brands, and agencies can order non-drop Facebook 60k Watchtime, 5,000 Followers, YouTube 4,000 Hours Watchtime, and TikTok Viral Views with 1–5 minute cloud API v2 delivery and a 100% automated refund guarantee.',
     keyTakeaways: [
@@ -325,7 +323,7 @@ export const INITIAL_SEO_BLOG_POSTS: SMMBlogPost[] = [
     seoTitle: 'ফেসবুক পেজ মনিটাইজেশন ও 60k Watchtime গাইড বাংলাদেশ | Boostlagbe.com',
     seoDescription:
       'ফেসবুক পেজ মনিটাইজেশন ও 60k Watchtime পূরণ করার সেরা গাইড। বিকাশ ও নগদে সবচেয়ে কম দামে ৫০০০ নন-ড্রপ ফলোয়ার ও ৬০,০০০ মিনিট ওয়াচটাইম নিন Boostlagbe.com থেকে।',
-    canonicalUrl: 'https://boostlagbe.com/?tab=blog&slug=facebook-page-monetization-60k-watchtime-bangladesh-guide',
+    canonicalUrl: 'https://smm.khatirajbd.com/?tab=blog&slug=facebook-page-monetization-60k-watchtime-bangladesh-guide',
     keyTakeaways: [
       'ফেসবুক ইন-স্ট্রিম অ্যাডস চালু করতে ৫,০০০ ফলোয়ার এবং ৬০,০০০ মিনিট ওয়াচটাইম প্রয়োজন।',
       'অর্ডার দেওয়ার আগে পেজে কমপক্ষে ১ ঘণ্টার কপিরাইটমুক্ত নিজস্ব ভিডিও পাবলিক রাখুন।',
@@ -457,7 +455,7 @@ export const INITIAL_SEO_BLOG_POSTS: SMMBlogPost[] = [
     seoTitle: 'ইউটিউব ৪০০০ ঘণ্টা ওয়াচটাইম ও টিকটক ভিউ বুস্ট | Boostlagbe.com',
     seoDescription:
       'ইউটিউব ৪০০০ ঘণ্টা ওয়াচটাইম, ১০০০ সাবস্ক্রাইবার এবং টিকটক ভাইরাল ভিউ নিন বাংলাদেশের সবচেয়ে কম দামে। বিকাশ ও নগদে ইনস্ট্যান্ট ডিপোজিট করুন Boostlagbe.com-এ।',
-    canonicalUrl: 'https://boostlagbe.com/?tab=blog&slug=youtube-4000-hours-watchtime-tiktok-views-boost-bd',
+    canonicalUrl: 'https://smm.khatirajbd.com/?tab=blog&slug=youtube-4000-hours-watchtime-tiktok-views-boost-bd',
     keyTakeaways: [
       'ইউটিউব পার্টনার প্রোগ্রামে (YPP) যুক্ত হতে ১,০০০ সাবস্ক্রাইবার ও ৪,০০০ ঘণ্টা ওয়াচটাইম আবশ্যক।',
       'হাই-রিটেনশন ভিউ ব্যবহারে ইউটিউব অ্যালগরিদমে ভিডিওর অর্গানিক ইম্প্রেশন বৃদ্ধি পায়।',

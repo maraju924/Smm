@@ -284,7 +284,7 @@ export const PublicLandingView: React.FC<PublicLandingViewProps> = ({
   };
 
   const apiSnippets: Record<'curl' | 'php' | 'node', string> = {
-    curl: `curl -X POST https://boostlagbe.com/api/v2 \\
+    curl: `curl -X POST https://smm.khatirajbd.com/api/v2 \\
   -d "key=YOUR_LIVE_API_KEY" \\
   -d "action=add" \\
   -d "service=${selectedCalcService?.id || '101'}" \\
@@ -298,12 +298,12 @@ $post = [
   'link'     => 'https://facebook.com/yourpage/posts/123',
   'quantity' => ${calcQuantity || 1000}
 ];
-$ch = curl_init('https://boostlagbe.com/api/v2');
+$ch = curl_init('https://smm.khatirajbd.com/api/v2');
 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch, CURLOPT_POSTFIELDS, $post);
 $response = json_decode(curl_exec($ch));
 curl_close($ch);`,
-    node: `const response = await fetch('https://boostlagbe.com/api/v2', {
+    node: `const response = await fetch('https://smm.khatirajbd.com/api/v2', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -1492,7 +1492,7 @@ const result = await response.json();`,
                 <div className={`rounded-xl p-4 space-y-2.5 text-xs ${subtleSurface}`}>
                   <div className="flex justify-between">
                     <span className={mutedText}>Endpoint URL</span>
-                    <span className="font-mono font-bold">https://boostlagbe.com/api/v2</span>
+                    <span className="font-mono font-bold">https://smm.khatirajbd.com/api/v2</span>
                   </div>
                   <div className="flex justify-between">
                     <span className={mutedText}>HTTP Method & Format</span>

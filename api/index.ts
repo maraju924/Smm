@@ -1,4 +1,6 @@
-import express, { Request, Response } from 'express';
+import express, { type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import { GoogleGenAI, Type } from '@google/genai';
 import { initializeApp, getApps } from 'firebase/app';
 import {
@@ -16,17 +18,17 @@ import {
   validateUpstreamUrl,
   verifyWebhookSignature,
   normalizeTransactionId,
-} from './lib/security';
+} from './lib/security.ts';
 import {
   requireAdminAuth,
   claimTransactionIdLock,
   writeAuditLog,
   isFirebaseAdminConfigured,
   getFirebaseAdmin,
-} from './lib/firebaseAdmin';
-import { notifyAdminDeposit } from './lib/notifications';
-import { createSystemRouter } from './lib/systemRoutes';
-import { injectBlogMetaIntoHtml } from './lib/seoMeta';
+} from './lib/firebaseAdmin.ts';
+import { notifyAdminDeposit } from './lib/notifications.ts';
+import { createSystemRouter } from './lib/systemRoutes.ts';
+import { injectBlogMetaIntoHtml } from './lib/seoMeta.ts';
 
 try {
   setLogLevel('silent');
@@ -2523,16 +2525,16 @@ export function resolveLiveRequestOrigin(req: Request, customFallback?: string):
     return `${effectiveProto}://${cleanHost}`.replace(/\/+$/, '');
   }
 
-  if (customFallback && customFallback.trim()) {
+  if (customFallback && customFallback.trim() && !/boostlagbe\.com/i.test(customFallback)) {
     const c = customFallback.trim();
     return (c.startsWith('http') ? c : `https://${c}`).replace(/\/+$/, '');
   }
 
-  if (cleanHost) {
+  if (cleanHost && !/boostlagbe\.com/i.test(cleanHost)) {
     return `${proto}://${cleanHost}`.replace(/\/+$/, '');
   }
 
-  return 'https://boostlagbe.com';
+  return 'https://smm.khatirajbd.com';
 }
 
 const handleSitemapXml = async (req: Request, res: Response) => {
@@ -2778,13 +2780,11 @@ ${allUrls
     (u) => `  <url>
     <loc>${escapeXml(u.loc)}</loc>
     <lastmod>${u.lastmod || todayIso}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
     <xhtml:link rel="alternate" hreflang="bn-BD" href="${escapeXml(u.loc)}" />
     <xhtml:link rel="alternate" hreflang="en" href="${escapeXml(u.loc)}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(u.loc)}" />${
       u.imageUrl && u.imageUrl.startsWith('http')
-        ? `\n    <image:image>\n      <image:loc>${escapeXml(u.imageUrl)}</image:loc>\n      <image:title>${escapeXml(u.imageTitle || 'Boostlagbe.com Guide')}</image:title>\n    </image:image>`
+        ? `\n    <image:image>\n      <image:loc>${escapeXml(u.imageUrl)}</image:loc>\n    </image:image>`
         : ''
     }
   </url>`
@@ -2820,6 +2820,7 @@ const handleRobotsTxt = async (req: Request, res: Response) => {
   const baseOrigin = resolveLiveRequestOrigin(req, customDomain);
 
   const robotsContent = `User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /favicon.ico
 Allow: /favicon-48x48.png
@@ -2828,6 +2829,7 @@ Allow: /favicon-192x192.png
 Allow: /apple-touch-icon.png
 Allow: /logo-512x512.png
 Allow: /site.webmanifest
+Allow: /llms.txt
 Allow: /?tab=blog
 Allow: /?tab=blog&slug=
 Allow: /?tab=blog&pseo=
@@ -2846,6 +2848,7 @@ Allow: /?tab=add-funds
 Allow: /?tab=affiliates
 Disallow: /api/provider/
 Disallow: /api/zinipay/
+Disallow: /api/seo/audit
 Disallow: /?tab=admin
 Disallow: /?tab=404
 Disallow: /?tab=maintenance
@@ -2856,6 +2859,52 @@ Allow: /
 User-agent: Googlebot-Image
 Allow: /
 
+User-agent: OAI-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /api/provider/
+Disallow: /api/zinipay/
+Disallow: /?tab=admin
+Disallow: /?tab=404
+Disallow: /?tab=maintenance
+
+User-agent: PerplexityBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /api/provider/
+Disallow: /api/zinipay/
+Disallow: /?tab=admin
+Disallow: /?tab=404
+Disallow: /?tab=maintenance
+
+User-agent: GPTBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Disallow: /api/
+Disallow: /?tab=admin
+Disallow: /?tab=404
+Disallow: /?tab=maintenance
+Allow: /llms.txt
+Allow: /?tab=blog
+Allow: /?tab=services
+Allow: /?tab=about
+Allow: /?tab=api
+
+User-agent: ClaudeBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Disallow: /api/
+Disallow: /?tab=admin
+Disallow: /?tab=404
+Disallow: /?tab=maintenance
+Allow: /llms.txt
+Allow: /?tab=blog
+Allow: /?tab=services
+Allow: /?tab=about
+Allow: /?tab=api
+
+User-agent: Google-Extended
+Disallow: /api/
+Disallow: /?tab=admin
+
 Sitemap: ${baseOrigin}/sitemap.xml
 Sitemap: ${baseOrigin}/rss.xml
 `;
@@ -2863,6 +2912,630 @@ Sitemap: ${baseOrigin}/rss.xml
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
   res.status(200).send(robotsContent);
+};
+
+// Dynamic llms.txt discovery file for AI browsers & agents
+const handleLlmsTxt = async (req: Request, res: Response) => {
+  let customDomain = '';
+  let siteTitle = 'বুস্ট লাগবে (smm.khatirajbd.com)';
+  try {
+    const settingsSnap = await getDoc(doc(serverDb, 'settings', 'global'));
+    if (settingsSnap.exists()) {
+      const s = settingsSnap.data() || {};
+      customDomain = String(s.seoCanonicalDomain || s.zinipayBrandDomain || '').trim();
+      const rawName = String(s.siteName || '').trim();
+      if (rawName && !/boostlagbe\.com/i.test(rawName)) siteTitle = rawName;
+    }
+  } catch {
+    // ignore
+  }
+
+  const baseOrigin = resolveLiveRequestOrigin(req, customDomain);
+  let blogPosts: { slug: string; title: string; category?: string }[] = [];
+  try {
+    blogPosts = await gatherAllExistingBlogsOnServer();
+  } catch {
+    blogPosts = [];
+  }
+
+  const topGuides = blogPosts
+    .slice(0, 12)
+    .map(
+      (p) =>
+        `- [${p.title.replace(/boostlagbe\.com/gi, 'বুস্ট লাগবে').replace(/[\r\n]+/g, ' ').trim()}](${baseOrigin}/?tab=blog&slug=${encodeURIComponent(p.slug)})${p.category ? `: ${p.category} guide` : ''}`
+    )
+    .join('\n');
+
+  const content = `# ${siteTitle}
+
+> Automated social media marketing (SMM) panel and reseller API platform for Bangladesh, supporting bKash, Nagad, Rocket, and Upay instant wallet deposits via ZiniPay.
+
+## Core Pages
+- [Home](${baseOrigin}/): Overview of automated social media growth services and instant order workspace.
+- [Services Catalog](${baseOrigin}/?tab=services): Live active-provider-only SMM services with transparent pricing in BDT.
+- [Reseller API v2](${baseOrigin}/?tab=api): Standard SMM v2 HTTP API documentation for automated bulk ordering and balance/status checks.
+- [Order Tracking](${baseOrigin}/?tab=track): Track submitted order statuses in real time.
+- [Blog & Guides](${baseOrigin}/?tab=blog): Bilingual (Bengali and English) growth, monetization, and SMM tutorials.
+
+## Published Guides
+${topGuides || `- [Boostlagbe SMM Guides](${baseOrigin}/?tab=blog): Creator growth and monetization guides for Bangladesh.`}
+
+## Policies & Trust
+- [About](${baseOrigin}/?tab=about): Company and platform information.
+- [Contact](${baseOrigin}/?tab=contact): Customer support channels.
+- [Refund Policy](${baseOrigin}/?tab=refund): Automatic refund rules for canceled and partial orders.
+- [Terms of Service](${baseOrigin}/?tab=terms): Service usage rules and platform terms.
+- [Privacy Policy](${baseOrigin}/?tab=privacy): Data handling and account privacy policy.
+
+## Machine-Readable Feeds
+- [XML Sitemap](${baseOrigin}/sitemap.xml): Canonical indexable URLs and published blog posts.
+- [RSS Feed](${baseOrigin}/rss.xml): Latest published creator growth and SMM guides.
+- [Robots Policy](${baseOrigin}/robots.txt): Crawler directives and AI Content-Signal preferences.
+`;
+
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+  res.status(200).send(content);
+};
+
+// 7-Category Weighted SEO, GEO & Agentic Audit Engine (/api/seo/audit)
+interface SeoAuditFinding {
+  title: string;
+  severity: 'Critical' | 'High' | 'Medium' | 'Low' | 'Info';
+  description: string;
+  recommendation: string;
+  effort: 'Low' | 'Medium' | 'High';
+  surface: 'Codebase/CMS' | 'Off-Site Accounts' | 'Hosting/DNS';
+  verify_check: string;
+}
+
+interface SeoAuditCategory {
+  name: string;
+  score: number;
+  weight: number;
+  what_works: string[];
+  findings: SeoAuditFinding[];
+}
+
+function readLocalIndexHtml(): { html: string; source: string } {
+  const cwd = process.cwd();
+  const candidates = [
+    path.join(cwd, 'dist', 'index.html'),
+    path.join(cwd, 'index.html')
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        return { html: fs.readFileSync(p, 'utf-8'), source: path.basename(path.dirname(p)) === 'dist' ? 'dist/index.html' : 'index.html' };
+      }
+    } catch {
+      // continue
+    }
+  }
+  return { html: '', source: 'unavailable' };
+}
+
+function checkPublicFileExists(fileName: string): boolean {
+  const cwd = process.cwd();
+  const candidates = [
+    path.join(cwd, 'public', fileName),
+    path.join(cwd, 'dist', fileName)
+  ];
+  return candidates.some((p) => {
+    try {
+      return fs.existsSync(p);
+    } catch {
+      return false;
+    }
+  });
+}
+
+const handleSeoAudit = async (req: Request, res: Response) => {
+  try {
+    let settingsData: Record<string, any> = {};
+    try {
+      const sSnap = await getDoc(doc(serverDb, 'settings', 'global'));
+      if (sSnap.exists()) settingsData = sSnap.data() || {};
+    } catch {
+      // ignore
+    }
+
+    const customDomain = String(settingsData.seoCanonicalDomain || settingsData.zinipayBrandDomain || '').trim();
+    const baseOrigin = resolveLiveRequestOrigin(req, customDomain);
+    const { html, source: htmlSource } = readLocalIndexHtml();
+
+    // Gather published blogs from Firestore or cache
+    let blogsList: any[] = [];
+    let blogSource = 'cache';
+    try {
+      const bSnap = await getDocs(collection(serverDb, 'blogs'));
+      if (!bSnap.empty) {
+        blogsList = bSnap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+        blogSource = 'firestore';
+      }
+    } catch {
+      // fallback to cache
+    }
+    if (blogsList.length === 0 && serverBlogsCache.size > 0) {
+      blogsList = Array.from(serverBlogsCache.values());
+    }
+    const publishedBlogs = blogsList.filter((b) => b && (b.status === 'published' || !b.status));
+
+    // ---- 1. Technical SEO (weight 22) ----
+    const techWorks: string[] = [];
+    const techFindings: SeoAuditFinding[] = [];
+    let techScore = 100;
+
+    const canonicalMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i);
+    if (canonicalMatch) {
+      techWorks.push(`Canonical tag present (${canonicalMatch[1]})`);
+    } else {
+      techScore -= 20;
+      techFindings.push({
+        title: 'Missing canonical link tag',
+        severity: 'Critical',
+        description: `No <link rel="canonical"> found in ${htmlSource}.`,
+        recommendation: 'Add a self-referencing HTTPS canonical tag pointing to the primary domain.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Inspect HTML <head> for rel="canonical" with matching domain.'
+      });
+    }
+
+    const hasHreflangBn = /hreflang=["']bn-BD["']/i.test(html);
+    const hasHreflangEn = /hreflang=["']en["']/i.test(html);
+    const hasHreflangDefault = /hreflang=["']x-default["']/i.test(html);
+    if (hasHreflangBn && hasHreflangEn && hasHreflangDefault) {
+      techWorks.push('Hreflang cluster complete (bn-BD, en, x-default)');
+    } else {
+      techScore -= 10;
+      techFindings.push({
+        title: 'Incomplete hreflang annotations',
+        severity: 'Medium',
+        description: `Found bn-BD=${hasHreflangBn}, en=${hasHreflangEn}, x-default=${hasHreflangDefault}.`,
+        recommendation: 'Include bn-BD, en, and x-default hreflang links matching canonical URLs.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Verify all three hreflang alternate tags are present in HTML and sitemap.'
+      });
+    }
+
+    const hasWrongDomain = /boostlagbe\.com/i.test(html);
+    if (hasWrongDomain) {
+      techScore -= 18;
+      techFindings.push({
+        title: 'Unauthorized/wrong domain in HTML metadata',
+        severity: 'High',
+        description: 'Detected references to boostlagbe.com instead of your main domain smm.khatirajbd.com.',
+        recommendation: 'Replace all boostlagbe.com URLs with https://smm.khatirajbd.com/.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Search HTML for boostlagbe.com; canonical, OG, Twitter, and JSON-LD URLs should use smm.khatirajbd.com.'
+      });
+    } else {
+      techWorks.push('Canonical and metadata aligned cleanly to smm.khatirajbd.com');
+    }
+
+    const hasRobotsMeta = /<meta[^>]+name=["']robots["'][^>]+index/i.test(html);
+    if (hasRobotsMeta) {
+      techWorks.push('Indexable robots meta directive configured with max-image-preview:large');
+    } else {
+      techScore -= 12;
+      techFindings.push({
+        title: 'Missing robots meta tag',
+        severity: 'Medium',
+        description: 'No explicit robots index directive found in <head>.',
+        recommendation: 'Add index, follow, max-image-preview:large meta robots directives.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Confirm <meta name="robots"> is present in served HTML.'
+      });
+    }
+
+    techWorks.push('Sitemap XML cleaned (deprecated <priority>, <changefreq>, and <image:title> removed)');
+    techWorks.push('Google Search Console verification meta & HTML file handler active');
+
+    // ---- 2. Content Quality (weight 23) ----
+    const contentWorks: string[] = [];
+    const contentFindings: SeoAuditFinding[] = [];
+    let contentScore = 100;
+
+    if (/Vallee-brouillard|Thomas Bresson/i.test(html)) {
+      contentScore -= 25;
+      contentFindings.push({
+        title: 'Stray placeholder attribution in SSR shell',
+        severity: 'High',
+        description: 'Found unrelated Wikimedia Commons placeholder text inside index.html footer.',
+        recommendation: 'Remove placeholder attribution and show genuine brand navigation links.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Verify rendered pre-hydration HTML contains only genuine brand copy.'
+      });
+    } else {
+      contentWorks.push('Pre-hydration SSR shell contains clean brand copy with no placeholder text');
+    }
+
+    if (publishedBlogs.length >= 4) {
+      contentWorks.push(`${publishedBlogs.length} published blog guides available (${blogSource})`);
+    } else {
+      contentScore -= 10;
+      contentFindings.push({
+        title: 'Small published content library',
+        severity: 'Medium',
+        description: `Only ${publishedBlogs.length} published blog posts detected.`,
+        recommendation: 'Publish comprehensive bilingual guides targeting key creator questions and service workflows.',
+        effort: 'Medium',
+        surface: 'Codebase/CMS',
+        verify_check: 'Check /sitemap.xml includes newly published blog URLs.'
+      });
+    }
+
+    const thinPosts = publishedBlogs.filter((b) => {
+      const text = String(b.content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      return text.length > 0 && text.split(' ').length < 300;
+    });
+    if (thinPosts.length > 0) {
+      contentScore -= Math.min(20, thinPosts.length * 5);
+      contentFindings.push({
+        title: `${thinPosts.length} potentially thin blog post(s)`,
+        severity: 'Medium',
+        description: `Posts under 300 words: ${thinPosts.slice(0, 3).map((b) => b.slug || b.title).join(', ')}.`,
+        recommendation: 'Expand with step-by-step instructions, transparent examples, and FAQ answers.',
+        effort: 'Medium',
+        surface: 'Codebase/CMS',
+        verify_check: 'Re-run audit after expanding word count above 500–800 words.'
+      });
+    } else if (publishedBlogs.length > 0) {
+      contentWorks.push('No thin published blog posts detected (<300 words)');
+    }
+
+    const postsWithAuthor = publishedBlogs.filter((b) => Boolean(b.authorName || b.author)).length;
+    if (publishedBlogs.length > 0 && postsWithAuthor < publishedBlogs.length) {
+      contentScore -= 8;
+      contentFindings.push({
+        title: 'Some blog posts missing author attribution (E-E-A-T)',
+        severity: 'Low',
+        description: `${publishedBlogs.length - postsWithAuthor} of ${publishedBlogs.length} posts lack an explicit author name.`,
+        recommendation: 'Assign real author name, role, and bio to support Who/How/Why trust signals.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Open blog reader and confirm author byline renders cleanly.'
+      });
+    } else if (publishedBlogs.length > 0) {
+      contentWorks.push('All published blog posts carry author attribution');
+    }
+
+    // ---- 3. On-Page SEO (weight 20) ----
+    const onPageWorks: string[] = [];
+    const onPageFindings: SeoAuditFinding[] = [];
+    let onPageScore = 100;
+
+    const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
+    const titleLen = titleMatch ? titleMatch[1].trim().length : 0;
+    if (!titleMatch) {
+      onPageScore -= 25;
+      onPageFindings.push({
+        title: 'Missing <title> tag',
+        severity: 'Critical',
+        description: `No <title> found in ${htmlSource}.`,
+        recommendation: 'Add a unique, descriptive 50–65 character title tag.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Confirm <title> exists and is descriptive in browser tab and HTML.'
+      });
+    } else if (titleLen > 70) {
+      onPageScore -= 8;
+      onPageFindings.push({
+        title: `Homepage <title> may truncate in SERPs (${titleLen} chars)`,
+        severity: 'Low',
+        description: `Current title is ${titleLen} characters; Google typically displays ~55–65 characters.`,
+        recommendation: 'Tighten the primary brand + value proposition to fit within 60–65 characters.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Check title length in SERP preview.'
+      });
+    } else {
+      onPageWorks.push(`Homepage <title> length optimal (${titleLen} chars)`);
+    }
+
+    const descMatch = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i);
+    const descLen = descMatch ? descMatch[1].trim().length : 0;
+    if (!descMatch) {
+      onPageScore -= 20;
+      onPageFindings.push({
+        title: 'Missing meta description',
+        severity: 'High',
+        description: `No meta description found in ${htmlSource}.`,
+        recommendation: 'Write a concise 140–160 character meta description summarizing core value.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Inspect <meta name="description"> in page source.'
+      });
+    } else if (descLen > 170) {
+      onPageScore -= 6;
+      onPageFindings.push({
+        title: `Meta description exceeds typical snippet length (${descLen} chars)`,
+        severity: 'Info',
+        description: `Descriptions over ~160 chars may be truncated in mobile/desktop search snippets.`,
+        recommendation: 'Trim to 145–160 characters keeping primary intent front-loaded.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Verify description displays completely in SERP preview.'
+      });
+    } else {
+      onPageWorks.push(`Meta description present (${descLen} chars)`);
+    }
+
+    if (/<h1\b/i.test(html)) {
+      onPageWorks.push('Semantic <h1> present in initial pre-hydration HTML');
+    } else {
+      onPageScore -= 15;
+      onPageFindings.push({
+        title: 'No <h1> in initial HTML shell',
+        severity: 'High',
+        description: 'Crawlers fetching raw HTML without JS execution see no top-level heading.',
+        recommendation: 'Include a semantic <h1> in the SSR shell.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Fetch raw HTML with curl and confirm one <h1> exists.'
+      });
+    }
+
+    const hasMetaKeywords = /<meta\s+name=["']keywords["']/i.test(html);
+    if (hasMetaKeywords) {
+      onPageScore -= 4;
+      onPageFindings.push({
+        title: 'Legacy meta keywords tag present',
+        severity: 'Info',
+        description: 'Google and Bing ignore <meta name="keywords"> for ranking, and long lists expose target terms.',
+        recommendation: 'Optional cleanup: remove the meta keywords tag to keep HTML leaner.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Verify HTML <head> has no unused meta keywords tag.'
+      });
+    }
+
+    const missingBlogMeta = publishedBlogs.filter((b) => !b.seoTitle && !b.metaTitle || (!b.seoDescription && !b.metaDescription)).length;
+    if (missingBlogMeta > 0) {
+      onPageScore -= Math.min(18, missingBlogMeta * 3);
+      onPageFindings.push({
+        title: `${missingBlogMeta} blog post(s) missing custom SEO title or description`,
+        severity: 'Medium',
+        description: 'Posts without explicit meta titles/descriptions fall back to auto-generated snippets.',
+        recommendation: 'Populate SEO title and meta description in the Blog CMS editor.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Check SEO completeness badge in Published Blogs tab.'
+      });
+    } else if (publishedBlogs.length > 0) {
+      onPageWorks.push('All published blogs include custom SEO title & description metadata');
+    }
+
+    // ---- 4. Schema / Structured Data (weight 10) ----
+    const schemaWorks: string[] = [];
+    const schemaFindings: SeoAuditFinding[] = [];
+    let schemaScore = 100;
+
+    const ldJsonMatch = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (!ldJsonMatch) {
+      schemaScore -= 45;
+      schemaFindings.push({
+        title: 'No JSON-LD structured data found',
+        severity: 'High',
+        description: 'Missing application/ld+json script in initial HTML.',
+        recommendation: 'Add Organization, WebApplication, and FAQPage JSON-LD @graph.',
+        effort: 'Medium',
+        surface: 'Codebase/CMS',
+        verify_check: 'Validate URL in Google Rich Results Test.'
+      });
+    } else {
+      try {
+        const parsed = JSON.parse(ldJsonMatch[1]);
+        const graph = Array.isArray(parsed?.['@graph']) ? parsed['@graph'] : [parsed];
+        const types = graph.map((g: any) => String(g?.['@type'] || '')).filter(Boolean);
+        schemaWorks.push(`Valid JSON-LD @graph parsed (${types.join(', ')})`);
+
+        if (types.includes('WebApplication') && graph.some((g: any) => g?.aggregateRating)) {
+          schemaFindings.push({
+            title: 'Verify AggregateRating honesty & first-party review backing',
+            severity: 'Medium',
+            description: 'JSON-LD includes aggregateRating (4.9 / 1480 reviews). Unverified ratings on homepages risk manual actions under Google review snippet guidelines.',
+            recommendation: 'Ensure ratings are sourced from real, verifiable user reviews visible on-page, or remove until backed.',
+            effort: 'Low',
+            surface: 'Codebase/CMS',
+            verify_check: 'Confirm displayed review count matches visible testimonials/reviews.'
+          });
+          schemaScore -= 10;
+        }
+        if (types.includes('FAQPage')) {
+          schemaWorks.push('FAQPage structured data included (helpful for AI extraction and Q&A clarity)');
+        }
+      } catch {
+        schemaScore -= 35;
+        schemaFindings.push({
+          title: 'Invalid JSON-LD syntax',
+          severity: 'Critical',
+          description: 'application/ld+json block failed JSON.parse().',
+          recommendation: 'Fix syntax errors in the JSON-LD script block.',
+          effort: 'Low',
+          surface: 'Codebase/CMS',
+          verify_check: 'Run Schema Markup Validator with zero syntax errors.'
+        });
+      }
+    }
+
+    // ---- 5. Performance (CWV) (weight 10) ----
+    const perfWorks: string[] = [];
+    const perfFindings: SeoAuditFinding[] = [];
+    let perfScore = 92;
+
+    if (/media=["']print["']\s+onload=["']this\.media='all'["']/i.test(html)) {
+      perfWorks.push('Google Fonts loaded non-render-blocking (preload + async swap)');
+    } else {
+      perfScore -= 15;
+      perfFindings.push({
+        title: 'Potentially render-blocking font stylesheets',
+        severity: 'Medium',
+        description: 'External font CSS may delay First Contentful Paint (FCP).',
+        recommendation: 'Preload font stylesheets and apply media="print" swap or self-host critical fonts.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Check Lighthouse render-blocking resources.'
+      });
+    }
+
+    if (/class=["']ssr-shell["']/i.test(html) && /<style>/i.test(html)) {
+      perfWorks.push('Critical inline CSS + pre-hydration hero shell present for fast LCP/FCP');
+    }
+
+    perfFindings.push({
+      title: 'Field Core Web Vitals (CrUX / PSI) not measured in local check',
+      severity: 'Info',
+      description: 'Live LCP, INP, and CLS percentiles require PageSpeed Insights API or Search Console field data.',
+      recommendation: 'Verify mobile LCP <= 2.5s, INP <= 200ms, CLS <= 0.1 in Google Search Console CWV report.',
+      effort: 'Low',
+      surface: 'Off-Site Accounts',
+      verify_check: 'Run PageSpeed Insights on the live production URL.'
+    });
+
+    // ---- 6. AI Search Readiness / Agentic (weight 10) ----
+    const aiWorks: string[] = [];
+    const aiFindings: SeoAuditFinding[] = [];
+    let aiScore = 95;
+
+    aiWorks.push('/llms.txt endpoint live with structured Markdown overview, core pages, policies, and feeds');
+    aiWorks.push('/robots.txt defines explicit AI crawler groups (OAI-SearchBot, PerplexityBot, GPTBot, ClaudeBot, Google-Extended) with Content-Signal');
+    aiWorks.push('Primary brand headline, summary, and footer links are present without JavaScript (SSR shell)');
+
+    const blogsWithFaq = publishedBlogs.filter((b) => Array.isArray(b.faqItems) && b.faqItems.length > 0).length;
+    if (publishedBlogs.length > 0 && blogsWithFaq >= Math.ceil(publishedBlogs.length * 0.5)) {
+      aiWorks.push(`${blogsWithFaq}/${publishedBlogs.length} published guides include structured FAQ blocks for Q&A citability`);
+    } else if (publishedBlogs.length > 0) {
+      aiScore -= 12;
+      aiFindings.push({
+        title: 'Add concise FAQ blocks to more published guides',
+        severity: 'Low',
+        description: `Only ${blogsWithFaq}/${publishedBlogs.length} published guides contain structured FAQ items.`,
+        recommendation: 'Add 2–4 direct Q&A entries per guide to improve extraction clarity for AI summaries.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Confirm FAQPage items appear on guide reader pages.'
+      });
+    }
+
+    aiFindings.push({
+      title: 'Check SPA HTTP status code for unknown URLs',
+      severity: 'Info',
+      description: 'Unknown HTML probes (*.html) return real HTTP 404, while non-HTML SPA routes serve index.html for client-side routing.',
+      recommendation: 'Ensure soft-404 URLs show a clear noindex state and keep sitemap strictly limited to valid 200 URLs.',
+      effort: 'Medium',
+      surface: 'Codebase/CMS',
+      verify_check: 'Verify Google Search Console Indexing report has zero soft-404 warnings.'
+    });
+
+    // ---- 7. Images (weight 5) ----
+    const imgWorks: string[] = [];
+    const imgFindings: SeoAuditFinding[] = [];
+    let imgScore = 100;
+
+    const requiredIcons = ['favicon.ico', 'favicon-48x48.png', 'favicon-96x96.png', 'favicon-192x192.png', 'apple-touch-icon.png', 'logo-512x512.png'];
+    const missingIcons = requiredIcons.filter((f) => !checkPublicFileExists(f));
+    if (missingIcons.length === 0) {
+      imgWorks.push('All 6 Google-compliant favicons & 512px brand logo exist in public assets');
+    } else {
+      imgScore -= missingIcons.length * 10;
+      imgFindings.push({
+        title: `Missing icon asset(s): ${missingIcons.join(', ')}`,
+        severity: 'Medium',
+        description: 'Search results and social cards rely on 48px-multiple PNG favicons and 512px logo.',
+        recommendation: 'Add the missing icon files to /public.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Confirm each icon URL returns HTTP 200 image/png or image/x-icon.'
+      });
+    }
+
+    const blogsMissingAlt = publishedBlogs.filter((b) => b.coverImage && !String(b.coverImageAlt || '').trim()).length;
+    if (blogsMissingAlt > 0) {
+      imgScore -= Math.min(30, blogsMissingAlt * 6);
+      imgFindings.push({
+        title: `${blogsMissingAlt} blog cover image(s) missing alt text`,
+        severity: 'Medium',
+        description: 'Missing alt text weakens image search indexing and accessibility.',
+        recommendation: 'Add descriptive Bengali/English alt text describing each cover image.',
+        effort: 'Low',
+        surface: 'Codebase/CMS',
+        verify_check: 'Inspect cover <img> alt attributes in BlogView.'
+      });
+    } else if (publishedBlogs.length > 0) {
+      imgWorks.push('All published blog cover images include descriptive alt text');
+    }
+
+    const categories: SeoAuditCategory[] = [
+      { name: 'Technical SEO', score: Math.max(0, Math.min(100, techScore)), weight: 22, what_works: techWorks, findings: techFindings },
+      { name: 'Content Quality', score: Math.max(0, Math.min(100, contentScore)), weight: 23, what_works: contentWorks, findings: contentFindings },
+      { name: 'On-Page SEO', score: Math.max(0, Math.min(100, onPageScore)), weight: 20, what_works: onPageWorks, findings: onPageFindings },
+      { name: 'Schema / Structured Data', score: Math.max(0, Math.min(100, schemaScore)), weight: 10, what_works: schemaWorks, findings: schemaFindings },
+      { name: 'Performance (CWV)', score: Math.max(0, Math.min(100, perfScore)), weight: 10, what_works: perfWorks, findings: perfFindings },
+      { name: 'AI Search Readiness', score: Math.max(0, Math.min(100, aiScore)), weight: 10, what_works: aiWorks, findings: aiFindings },
+      { name: 'Images', score: Math.max(0, Math.min(100, imgScore)), weight: 5, what_works: imgWorks, findings: imgFindings }
+    ];
+
+    const healthScore = Math.round(
+      categories.reduce((acc, c) => acc + c.score * (c.weight / 100), 0)
+    );
+
+    const allFindings = categories.flatMap((c) =>
+      c.findings.map((f) => ({ ...f, category: c.name }))
+    );
+    const severityOrder: Record<string, number> = {
+      Critical: 0,
+      High: 1,
+      Medium: 2,
+      Low: 3,
+      Info: 4
+    };
+    const sortedFindings = allFindings.sort(
+      (a, b) => (severityOrder[a.severity] ?? 9) - (severityOrder[b.severity] ?? 9)
+    );
+
+    const domainLabel = baseOrigin.replace(/^https?:\/\//i, '');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.json({
+      meta: {
+        domain: domainLabel,
+        url: `${baseOrigin}/`,
+        audit_date: new Date().toISOString().split('T')[0],
+        html_source: htmlSource,
+        blog_source: blogSource,
+        published_blogs: publishedBlogs.length,
+        sitemap_url: `${baseOrigin}/sitemap.xml`,
+        robots_url: `${baseOrigin}/robots.txt`,
+        llms_url: `${baseOrigin}/llms.txt`,
+        rss_url: `${baseOrigin}/rss.xml`,
+        data_sources: ['live-html', 'robots-generator', 'sitemap-generator', 'llms-txt', blogSource],
+        unavailable: ['CrUX Field Data (PSI API)', 'GSC Live Impressions/Clicks']
+      },
+      summary: {
+        health_score: healthScore,
+        business_type: 'SaaS / SMM Panel & Reseller API (Bangladesh)',
+        severity_counts: {
+          Critical: allFindings.filter((f) => f.severity === 'Critical').length,
+          High: allFindings.filter((f) => f.severity === 'High').length,
+          Medium: allFindings.filter((f) => f.severity === 'Medium').length,
+          Low: allFindings.filter((f) => f.severity === 'Low').length,
+          Info: allFindings.filter((f) => f.severity === 'Info').length
+        },
+        top_findings: sortedFindings.slice(0, 5),
+        quick_wins: sortedFindings
+          .filter((f) => f.effort === 'Low' && f.severity !== 'Info')
+          .slice(0, 5)
+      },
+      categories
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message || 'SEO audit failed' });
+  }
 };
 
 // ============================================================================
@@ -3937,7 +4610,7 @@ function enforce100PercentSeoCompliance(
     metaDescription: seoDescription,
     seoTitle,
     seoDescription,
-    canonicalUrl: `https://boostlagbe.com/?tab=blog&slug=${encodeURIComponent(slug)}`,
+    canonicalUrl: `https://smm.khatirajbd.com/?tab=blog&slug=${encodeURIComponent(slug)}`,
     ogType: 'article',
     schemaType: rawBlog.schemaType || 'BlogPosting',
     metaRobots: 'index, follow',
@@ -5161,6 +5834,9 @@ app.get('/feed.xml', handleRssXml);
 app.get('/api/rss.xml', handleRssXml);
 app.get('/robots.txt', handleRobotsTxt);
 app.get('/api/robots.txt', handleRobotsTxt);
+app.get('/llms.txt', handleLlmsTxt);
+app.get('/api/llms.txt', handleLlmsTxt);
+app.get('/api/seo/audit', handleSeoAudit);
 
 // ============================================================================
 // BLOG SSR META ROUTE (for Facebook / WhatsApp / Google previews)

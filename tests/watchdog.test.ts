@@ -37,29 +37,29 @@ describe('Blog SSR Meta Injector', () => {
     const raw = `<!doctype html><html><head>
       <title>Old</title>
       <meta name="description" content="Old desc" />
-      <link rel="canonical" href="https://boostlagbe.com/" />
+      <link rel="canonical" href="https://smm.khatirajbd.com/" />
       <meta property="og:type" content="website" />
-      <meta property="og:url" content="https://boostlagbe.com/" />
+      <meta property="og:url" content="https://smm.khatirajbd.com/" />
       <meta property="og:title" content="Old" />
       <meta property="og:description" content="Old" />
-      <meta property="og:image" content="https://boostlagbe.com/logo-512x512.png" />
+      <meta property="og:image" content="https://smm.khatirajbd.com/logo-512x512.png" />
       <meta name="twitter:title" content="Old" />
       <meta name="twitter:description" content="Old" />
-      <meta name="twitter:image" content="https://boostlagbe.com/logo-512x512.png" />
+      <meta name="twitter:image" content="https://smm.khatirajbd.com/logo-512x512.png" />
     </head><body></body></html>`;
 
-    const out = injectBlogMetaIntoHtml(raw, 'https://boostlagbe.com', {
+    const out = injectBlogMetaIntoHtml(raw, 'https://smm.khatirajbd.com', {
       slug: 'fb-monetization-bd',
       title: 'ফেসবুক মনিটাইজেশন গাইড ২০২৬',
       description: 'বিকাশ ও নগদে দ্রুত ৬০ হাজার মিনিট ওয়াচটাইম পূরণের সম্পূর্ণ গাইড।',
-      imageUrl: 'https://boostlagbe.com/cover.jpg',
-      keywords: ['facebook monetization', 'boostlagbe'],
+      imageUrl: 'https://smm.khatirajbd.com/cover.jpg',
+      keywords: ['facebook monetization', 'boost lagbe'],
     });
 
-    expect(out).toContain('ফেসবুক মনিটাইজেশন গাইড ২০২৬ | Boostlagbe.com');
-    expect(out).toContain('https://boostlagbe.com/blog/fb-monetization-bd');
+    expect(out).toContain('ফেসবুক মনিটাইজেশন গাইড ২০২৬ | বুস্ট লাগবে');
+    expect(out).toContain('https://smm.khatirajbd.com/blog/fb-monetization-bd');
     expect(out).toContain('property="og:type" content="article"');
-    expect(out).toContain('https://boostlagbe.com/cover.jpg');
+    expect(out).toContain('https://smm.khatirajbd.com/cover.jpg');
     expect(out).toContain('"@type":"BlogPosting"');
   });
 });
